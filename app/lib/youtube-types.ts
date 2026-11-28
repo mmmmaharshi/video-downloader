@@ -5,25 +5,25 @@
 export interface TubeAsset {
   videoUrl: string;
   height: number;
-  title?: string;
+  title?: string | undefined;
 }
 
 export type ClientName = "IOS" | "ANDROID";
 
 export interface TubeFormat {
-  url?: string;
+  url?: string | undefined;
   mime_type: string;
-  width?: number;
-  height?: number;
+  width?: number | undefined;
+  height?: number | undefined;
   // true for a progressive stream: video and audio in one file. Adaptive
   // streams carry one track, so offering one as the only option downloads
   // a silent video.
-  muxed?: boolean;
+  muxed?: boolean | undefined;
 }
 
 export interface TubeInfo {
   playability: string;
-  reason?: string;
-  title?: string;
+  reason?: string | undefined;
+  title?: string | undefined;
   formats: TubeFormat[];
 }

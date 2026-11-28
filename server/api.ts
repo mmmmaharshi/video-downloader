@@ -11,10 +11,10 @@ import type { ResolveResult } from "../app/lib/resolve-query";
 import { proxy } from "../app/lib/transfer";
 
 export interface ApiDeps {
-  fetch?: typeof fetch;
-  lookup?: HostLookup;
-  now?: number;
-  secret?: string;
+  fetch?: typeof fetch | undefined;
+  lookup?: HostLookup | undefined;
+  now?: number | undefined;
+  secret?: string | undefined;
 }
 
 export const handleResolve = async (

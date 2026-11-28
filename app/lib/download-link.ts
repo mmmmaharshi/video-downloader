@@ -17,8 +17,8 @@ interface DownloadRequest {
 }
 
 export interface DownloadLinkDeps {
-  now?: number;
-  secret?: string;
+  now?: number | undefined;
+  secret?: string | undefined;
 }
 
 const secretOf = (deps: DownloadLinkDeps): string => {

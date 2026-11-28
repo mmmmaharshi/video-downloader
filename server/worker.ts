@@ -13,13 +13,13 @@ import { overLimit } from "./rate-limit";
 import type { RateLimiterBinding } from "./rate-limit";
 
 export interface WorkerEnv {
-  DOWNLOAD_SECRET?: string;
-  RATE_LIMITER?: RateLimiterBinding;
+  DOWNLOAD_SECRET?: string | undefined;
+  RATE_LIMITER?: RateLimiterBinding | undefined;
 }
 
 export interface WorkerDeps {
-  fetch?: typeof fetch;
-  lookup?: HostLookup;
+  fetch?: typeof fetch | undefined;
+  lookup?: HostLookup | undefined;
 }
 
 // Resolve costs an outbound fetch per call, so an open loop turns this Worker

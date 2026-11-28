@@ -18,7 +18,9 @@ export type ClipboardReps = Record<string, string | Blob>;
 // the pieces of browser support the gif copy path needs, injected in tests
 // and read from the real environment by callers
 export interface GifCopySupport {
-  ClipboardItem?: { supports?: (type: string) => boolean };
+  ClipboardItem?:
+    | { supports?: ((type: string) => boolean) | undefined }
+    | undefined;
   clipboardWrite?: unknown;
 }
 

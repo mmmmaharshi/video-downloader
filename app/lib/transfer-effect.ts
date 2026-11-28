@@ -180,9 +180,9 @@ const absolutizeManifest = (
   container === "mpd" ? absolutizeMpd(body, base) : absolutizeM3u8(body, base);
 
 interface TransferInput {
-  readonly maxBytes?: number;
-  readonly maxMs?: number;
-  readonly range?: string | null;
+  readonly maxBytes?: number | undefined;
+  readonly maxMs?: number | undefined;
+  readonly range?: string | null | undefined;
   readonly stem: string;
   readonly videoUrl: string;
 }

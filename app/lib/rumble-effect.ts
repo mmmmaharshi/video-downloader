@@ -217,13 +217,15 @@ const EmbedJs = Schema.Struct({
 });
 
 export interface RumbleMp4 {
-  readonly meta?: { readonly h?: number; readonly w?: number };
+  readonly meta?:
+    | { readonly h?: number | undefined; readonly w?: number | undefined }
+    | undefined;
   readonly url: string;
 }
 
 const fetchEmbedMp4s = (
   embedId: string,
-  cookie?: string
+  cookie?: string | undefined
 ): Effect.Effect<readonly RumbleMp4[], RumbleError, FetchDeps> =>
   Effect.gen(function* embed() {
     const { doFetch, lookup } = yield* FetchDeps;

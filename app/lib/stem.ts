@@ -3,7 +3,7 @@
 // lives here instead of being rebuilt where each is produced.
 
 export interface StemAsset {
-  readonly label?: string;
+  readonly label?: string | undefined;
   readonly platform: string;
   readonly shortcode: string;
 }

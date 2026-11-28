@@ -13,13 +13,13 @@ import type { HostLookup } from "./public-host";
 import { toThrownResponse, transferProgram } from "./transfer-effect";
 
 export interface TransferDeps {
-  fetch?: typeof fetch;
-  lookup?: HostLookup;
-  maxMs?: number;
+  fetch?: typeof fetch | undefined;
+  lookup?: HostLookup | undefined;
+  maxMs?: number | undefined;
   /** the client's byte-range request, forwarded so video seeking works */
-  range?: string | null;
+  range?: string | null | undefined;
   /** lower cap for tests; one download's worth by default */
-  maxBytes?: number;
+  maxBytes?: number | undefined;
 }
 
 export const proxy = (

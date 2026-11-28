@@ -10,11 +10,11 @@ export const preferMp4 = <T>(mp4s: T[], all: T[]): T[] =>
   mp4s.length > 0 ? mp4s : all;
 
 export interface Rendition {
-  readonly height?: number;
+  readonly height?: number | undefined;
   /** the provider's own name for this rung when it carries no resolution (Dailymotion's "auto", Facebook's "HD") */
-  readonly label?: string;
+  readonly label?: string | undefined;
   readonly url: string;
-  readonly width?: number;
+  readonly width?: number | undefined;
 }
 
 export const renditionLabel = (r: Rendition): string | undefined =>

@@ -61,12 +61,11 @@ import { getYouTubeFormats } from "./youtube";
 import type { TubeAsset, YouTubeDeps } from "./youtube";
 
 export interface MediaResolverDeps {
-  fetch?: typeof fetch;
-  youtube?: (
-    id: string,
-    deps?: YouTubeDeps
-  ) => Promise<TubeAsset[]> | TubeAsset[];
-  lookup?: HostLookup;
+  fetch?: typeof fetch | undefined;
+  youtube?:
+    | ((id: string, deps?: YouTubeDeps) => Promise<TubeAsset[]> | TubeAsset[])
+    | undefined;
+  lookup?: HostLookup | undefined;
 }
 
 // Path shapes only: the host comes from the one list in Platforms.

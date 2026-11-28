@@ -4,6 +4,14 @@
 import { GUARD_BLOCKED_MESSAGE, ipVersion } from "./public-host";
 import { runsOnWorkers } from "./runtime";
 
+interface WorkerRequestInit {
+  body?: BodyInit | null;
+  headers?: HeadersInit;
+  method?: string;
+  redirect: "manual";
+  signal?: AbortSignal | null;
+}
+
 type PinHost = (
   doFetch: typeof fetch,
   url: string,
@@ -31,13 +39,27 @@ export const pinnedFetch: PinHost = async (doFetch, url, addresses, init) => {
   if (runsOnWorkers()) {
     const { headers, method, body, signal } = init;
 
-    return doFetch(url, {
-      body,
-      headers,
-      method,
-      redirect: "manual",
-      signal,
-    });
+    // RequestInit leaves absent fields bare: passing an explicit undefined
+    // would claim the key with no value, so only set the ones present.
+    const workerInit: WorkerRequestInit = { redirect: "manual" };
+
+    if (body !== undefined) {
+      workerInit.body = body;
+    }
+
+    if (headers !== undefined) {
+      workerInit.headers = headers;
+    }
+
+    if (method !== undefined) {
+      workerInit.method = method;
+    }
+
+    if (signal !== undefined) {
+      workerInit.signal = signal;
+    }
+
+    return doFetch(url, workerInit);
   }
 
   const target = new URL(url);

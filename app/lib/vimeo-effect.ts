@@ -115,7 +115,7 @@ const VimeoConfig = Schema.Struct({
 });
 
 export interface VimeoInput {
-  readonly hash?: string;
+  readonly hash?: string | undefined;
   readonly id: string;
   readonly sourceUrl: string;
 }

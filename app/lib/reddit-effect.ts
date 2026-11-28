@@ -125,16 +125,20 @@ const RedditListingSchema = Schema.Array(
 type RedditListing = typeof RedditListingSchema.Type;
 
 interface RedditPost {
-  readonly crosspost_parent_list?: readonly RedditPost[];
-  readonly id?: string;
-  readonly media?: {
-    readonly reddit_video?: {
-      readonly fallback_url?: string;
-      readonly hls_url?: string;
-    };
-  };
-  readonly thumbnail?: string;
-  readonly title?: string;
+  readonly crosspost_parent_list?: readonly RedditPost[] | undefined;
+  readonly id?: string | undefined;
+  readonly media?:
+    | {
+        readonly reddit_video?:
+          | {
+              readonly fallback_url?: string | undefined;
+              readonly hls_url?: string | undefined;
+            }
+          | undefined;
+      }
+    | undefined;
+  readonly thumbnail?: string | undefined;
+  readonly title?: string | undefined;
 }
 
 interface RedditVideo {

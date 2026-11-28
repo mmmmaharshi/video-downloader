@@ -7,7 +7,7 @@ import { pinnedFetch } from "./pinned-fetch";
 
 // Bun's init carries tls, which RequestInit does not declare.
 const recorded = () => {
-  const calls: { init?: BunFetchRequestInit; url: string }[] = [];
+  const calls: { init?: BunFetchRequestInit | undefined; url: string }[] = [];
 
   // a function taking the wider init is assignable to fetch; the preconnect
   // hook is a Bun addition the tests never call

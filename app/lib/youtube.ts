@@ -28,9 +28,11 @@ import type {
 } from "./youtube-types";
 
 export interface YouTubeDeps {
-  getInfo?: (id: string, client: ClientName) => Promise<TubeInfo> | TubeInfo;
-  fetch?: typeof fetch;
-  lookup?: HostLookup;
+  getInfo?:
+    | ((id: string, client: ClientName) => Promise<TubeInfo> | TubeInfo)
+    | undefined;
+  fetch?: typeof fetch | undefined;
+  lookup?: HostLookup | undefined;
 }
 
 // One recent POST per client — no session object, no Node APIs, so the same

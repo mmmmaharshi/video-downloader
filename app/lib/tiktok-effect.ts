@@ -110,9 +110,9 @@ const firstUrl = (...values: (string | undefined)[]): string | undefined =>
 // tolerant by design: a missing block or a shape mismatch reads as absent
 // (legacy swallowed parse failures too), falling through to og:video
 interface TikTokVideo {
-  readonly cover?: string;
-  readonly downloadAddr?: string;
-  readonly playAddr?: string;
+  readonly cover?: string | undefined;
+  readonly downloadAddr?: string | undefined;
+  readonly playAddr?: string | undefined;
 }
 
 const extractTikTokVideo = (html: string): TikTokVideo | undefined => {

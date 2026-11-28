@@ -17,12 +17,13 @@ Replace the Foldkit home (`app/foldkit-home/`, `Runtime.run`) with an Effect UI 
 - Pin `@effect/ui` to snapshot `dec1ca9` until it lands on npm.
 - Keep the Scandinavian system, dark theme, Geist Pixel typeface, and Tailwind-only layout unchanged.
 
-## Known limits (not yet ported)
+## Known limits
 
-- `FetchMachine` is the lifecycle authority under test, but `Home` mirrors its states in a `fetch` Model field instead of running the machine: the transition table is enforced by review, not the runtime.
-- Resolve uses `ResolveUrl` (`Command.Service`) with the hand-rolled `recent` + `ReadClock` cache, not a `Query.Service` with `staleTime`.
-- Suite has Story + Scene + machine tests; no whole-app Play test yet.
+- `FetchMachine` shares the `HomeMessage` verbs and a conformance test pins the mirror tag-for-tag, but `Home` holds the fetch state itself instead of running the machine: the table is enforced by test, not the runtime (neither library documents an Effect UI + machine binding).
+- Resolve runs through `SearchResolve` (`Query.Service`, `staleTime: FRESH_MS`); the hand-rolled `recent` + `ReadClock` cache is gone. Stale-expiry timing itself is owned by the Query runtime and is covered indirectly, not by a TestClock test.
+- Suite has Story + Scene + machine + conformance tests; the whole-app Play test lands separately.
 - `HomeFetch` duplicates `FetchStates` because the component Model must be a plain Schema while the machine descriptor is not one.
+- The six Commands live in `commands.ts` (one file-level disable with reason) instead of the component file: moving them into `home.ts` would only move the `max-classes-per-file` disable to a bigger file.
 
 ## Consequences
 

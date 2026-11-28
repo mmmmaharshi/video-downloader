@@ -1,6 +1,8 @@
 // Module: FetchMachine — the resolve lifecycle as an effect-machine.
 // Idle/Loading/Ready/Failed are states, not boolean flags, so the home
-// Model cannot hold loading with both data and an error at once.
+// Model cannot hold loading with both data and an error at once. Event
+// verbs match HomeMessage so the machine and the component share one
+// vocabulary: the machine is the executable spec of the fetch field.
 import { Machine } from "@typeonce/effect-machine";
 import { Schema } from "effect";
 
@@ -14,9 +16,9 @@ export const FetchStates = Machine.state({
 });
 
 export const FetchEvents = Machine.events({
-  Submitted: { url: Schema.String },
-  Resolved: { url: Schema.String },
-  Rejected: { message: Schema.String },
+  SubmittedForm: { url: Schema.String },
+  SucceededResolve: { url: Schema.String },
+  FailedResolve: { message: Schema.String },
 });
 
 export const FetchMachine = Machine.make({
@@ -28,7 +30,7 @@ export const FetchMachine = Machine.make({
   states: {
     Idle: {
       on: {
-        Submitted: {
+        SubmittedForm: {
           target: "Loading",
           data: ({ event }) => ({ url: event.url }),
         },
@@ -36,11 +38,11 @@ export const FetchMachine = Machine.make({
     },
     Loading: {
       on: {
-        Resolved: {
+        SucceededResolve: {
           target: "Ready",
           data: ({ event }) => ({ url: event.url }),
         },
-        Rejected: {
+        FailedResolve: {
           target: "Failed",
           data: ({ event }) => ({ message: event.message }),
         },
@@ -48,7 +50,7 @@ export const FetchMachine = Machine.make({
     },
     Ready: {
       on: {
-        Submitted: {
+        SubmittedForm: {
           target: "Loading",
           data: ({ event }) => ({ url: event.url }),
         },
@@ -56,7 +58,7 @@ export const FetchMachine = Machine.make({
     },
     Failed: {
       on: {
-        Submitted: {
+        SubmittedForm: {
           target: "Loading",
           data: ({ event }) => ({ url: event.url }),
         },

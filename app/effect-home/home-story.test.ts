@@ -1,21 +1,15 @@
 // Port of app/foldkit-home/main.test.ts: the same behaviors as Story tests
 // against the Effect UI Home component. fetch replaces the status string:
 // Idle, Loading and Ready hold only the url, Failed only the message.
+// Resolve answers arrive through the resolution query: submit enables it,
+// and its onChange sends LoadedResolution.
 import { Component } from "@effect/ui";
 import { Story } from "@effect/ui/testing";
 import { Effect } from "effect";
 import { describe, expect, test } from "vitest";
 
-import { FRESH_MS } from "../lib/freshness";
 import { EMPTY_LINK } from "../lib/messages";
-import {
-  ConvertGif,
-  CopyGif,
-  GoDownload,
-  ReadClock,
-  ResolveUrl,
-  SaveGif,
-} from "./commands";
+import { ConvertGif, CopyGif, GoDownload, SaveGif } from "./commands";
 import { Home } from "./home";
 import { HomeFetch, HomeMessage } from "./home-schema";
 import type { HomeModel } from "./home-schema";
@@ -92,19 +86,22 @@ describe("effect-home", () => {
       expect(s.model.error).toBe(EMPTY_LINK);
     }));
 
-  test("submit dispatches one resolve for the trimmed url", () =>
+  test("submit enables the resolve query for the trimmed url", () =>
     story((s) => {
       s.given({ ...base, url: "  https://youtu.be/x  " })
         .send(HomeMessage.SubmittedForm())
-        .expectExact(ResolveUrl.make({ url: "https://youtu.be/x" }))
-        .resolve(
-          ResolveUrl,
-          HomeMessage.SucceededResolve({
-            assets: [],
-            resolvedAt: 1000,
-            url: "https://youtu.be/x",
-          })
-        );
+        .expectNone();
+
+      expect(s.model.fetch).toEqual(
+        HomeFetch.Loading({ url: "https://youtu.be/x" })
+      );
+      expect(s.queryInfo).toContainEqual({
+        args: { url: "https://youtu.be/x" },
+        name: "resolution",
+        query: "home/SearchResolve",
+      });
+
+      s.loaded("resolution", []);
 
       expect(s.model.fetch).toEqual(
         HomeFetch.Ready({ url: "https://youtu.be/x" })
@@ -118,13 +115,7 @@ describe("effect-home", () => {
         fetch: HomeFetch.Loading({ url: "https://youtu.be/x" }),
         url: "https://youtu.be/x",
       })
-        .send(
-          HomeMessage.SucceededResolve({
-            assets: [asset],
-            resolvedAt: 1000,
-            url: "https://youtu.be/x",
-          })
-        )
+        .loaded("resolution", [asset])
         .expectNone();
 
       expect(s.model.fetch).toEqual(
@@ -140,7 +131,7 @@ describe("effect-home", () => {
         fetch: HomeFetch.Loading({ url: "https://youtu.be/x" }),
         url: "https://youtu.be/x",
       })
-        .send(HomeMessage.FailedResolve({ error: "Post not found." }))
+        .loadFailed("resolution", "Post not found.")
         .expectNone();
 
       expect(s.model.fetch).toEqual(
@@ -159,13 +150,7 @@ describe("effect-home", () => {
         capabilities: { clipboard: false, worker: true },
         fetch: HomeFetch.Loading({ url: "https://x.com/u/status/1" }),
       })
-        .send(
-          HomeMessage.SucceededResolve({
-            assets: [gifAsset],
-            resolvedAt: 1000,
-            url: "https://x.com/u/status/1",
-          })
-        )
+        .loaded("resolution", [gifAsset])
         .expectExact(
           ConvertGif.make({
             downloadHref: "/api/download?url=xgif",
@@ -186,13 +171,7 @@ describe("effect-home", () => {
         ...base,
         fetch: HomeFetch.Loading({ url: "https://x.com/u/status/1" }),
       })
-        .send(
-          HomeMessage.SucceededResolve({
-            assets: [gifAsset],
-            resolvedAt: 1000,
-            url: "https://x.com/u/status/1",
-          })
-        )
+        .loaded("resolution", [gifAsset])
         .expectNone();
 
       expect(s.model.conversions).toEqual({});
@@ -358,22 +337,18 @@ describe("effect-home", () => {
       expect(s.model.conversions).toEqual({});
     }));
 
-  test("a fresh repeat skips the network", () =>
+  test("a cached success applies without fetching", () =>
     story((s) => {
-      s.given({
-        ...base,
-        recent: { assets: [asset], at: 1000, url: "https://youtu.be/x" },
-        url: "https://youtu.be/x",
-      })
-        .send(HomeMessage.SubmittedForm())
-        .expectExact(ReadClock.make({ url: "https://youtu.be/x" }))
-        .resolve(
-          ReadClock,
-          HomeMessage.SucceededClock({
-            now: 1000 + FRESH_MS - 1,
-            url: "https://youtu.be/x",
-          })
-        );
+      s.given(
+        {
+          ...base,
+          fetch: HomeFetch.Loading({ url: "https://youtu.be/x" }),
+          url: "https://youtu.be/x",
+        },
+        { resolution: [asset] }
+      )
+        .send(HomeMessage.LoadedResolution())
+        .expectNone();
 
       expect(s.model.fetch).toEqual(
         HomeFetch.Ready({ url: "https://youtu.be/x" })
@@ -381,60 +356,31 @@ describe("effect-home", () => {
       expect(s.model.assets.map((entry) => entry.label)).toEqual(["720p"]);
     }));
 
-  test("a stale repeat fetches again", () =>
+  test("a different link fetches at new args", () =>
     story((s) => {
       s.given({
         ...base,
+        assets: [asset],
         fetch: HomeFetch.Ready({ url: "https://youtu.be/x" }),
-        recent: { assets: [asset], at: 1000, url: "https://youtu.be/x" },
-        url: "https://youtu.be/x",
-      })
-        .send(HomeMessage.SubmittedForm())
-        .expectExact(ReadClock.make({ url: "https://youtu.be/x" }))
-        .resolve(
-          ReadClock,
-          HomeMessage.SucceededClock({
-            now: 1000 + FRESH_MS,
-            url: "https://youtu.be/x",
-          })
-        )
-        .expectExact(ResolveUrl.make({ url: "https://youtu.be/x" }))
-        .resolve(
-          ResolveUrl,
-          HomeMessage.SucceededResolve({
-            assets: [asset],
-            resolvedAt: 1000 + FRESH_MS,
-            url: "https://youtu.be/x",
-          })
-        );
-
-      expect(s.model.fetch).toEqual(
-        HomeFetch.Ready({ url: "https://youtu.be/x" })
-      );
-      expect(s.model.recent?.at).toBe(1000 + FRESH_MS);
-    }));
-
-  test("a different link never consults the cache", () =>
-    story((s) => {
-      s.given({
-        ...base,
-        recent: { assets: [asset], at: 1000, url: "https://youtu.be/x" },
         url: "https://youtu.be/other",
       })
         .send(HomeMessage.SubmittedForm())
-        .expectExact(ResolveUrl.make({ url: "https://youtu.be/other" }))
-        .resolve(
-          ResolveUrl,
-          HomeMessage.SucceededResolve({
-            assets: [],
-            resolvedAt: 2000,
-            url: "https://youtu.be/other",
-          })
-        );
+        .expectNone();
+
+      expect(s.model.fetch).toEqual(
+        HomeFetch.Loading({ url: "https://youtu.be/other" })
+      );
+      expect(s.queryInfo).toContainEqual({
+        args: { url: "https://youtu.be/other" },
+        name: "resolution",
+        query: "home/SearchResolve",
+      });
+
+      s.loaded("resolution", []);
 
       expect(s.model.fetch).toEqual(
         HomeFetch.Ready({ url: "https://youtu.be/other" })
       );
-      expect(s.model.recent?.url).toBe("https://youtu.be/other");
+      expect(s.model.assets).toEqual([]);
     }));
 });

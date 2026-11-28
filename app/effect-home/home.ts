@@ -5,20 +5,13 @@
 import { Component } from "@effect/ui";
 import type { UiStruct } from "@effect/ui";
 import { Html } from "@effect/ui/html";
+import { Cause, Option } from "effect";
 
 import { containerOf, isManifestContainer } from "../lib/container";
-import { FRESH_MS } from "../lib/freshness";
 import { canCopyGif, hasWorker } from "../lib/gif-convert";
 import { EMPTY_LINK } from "../lib/messages";
 import { stemOf } from "../lib/stem";
-import {
-  ConvertGif,
-  CopyGif,
-  GoDownload,
-  ReadClock,
-  ResolveUrl,
-  SaveGif,
-} from "./commands";
+import { ConvertGif, CopyGif, GoDownload, SaveGif } from "./commands";
 import {
   GifConversion,
   HomeEvents,
@@ -27,6 +20,7 @@ import {
   HomeModel,
   HomeProps,
 } from "./home-schema";
+import { SearchResolve } from "./queries";
 
 type Asset = HomeModel["assets"][number];
 
@@ -36,6 +30,18 @@ const HomeDef = Html.component({
   model: HomeModel,
   name: "Home",
   props: HomeProps,
+  queries: {
+    resolution: {
+      query: SearchResolve,
+      // The fetch is the switch: Loading enables the query, anything else
+      // disables it, so the cache owns the answer and its freshness.
+      args: ($) =>
+        $.model.fetch._tag === "Loading"
+          ? { url: $.model.fetch.url }
+          : undefined,
+      onChange: () => HomeMessage.LoadedResolution(),
+    },
+  },
 });
 
 // An X gif is an mp4 wearing the flag: only it converts.
@@ -436,13 +442,38 @@ const HomeNoDeps = HomeDef.make({
         notice: "Copy failed — download the file instead.",
         pendingCopies: without($.model.pendingCopies, videoUrl),
       }),
-    FailedResolve: ($, { error }) =>
-      $.evolve({
-        assets: [],
-        error,
-        fetch: HomeFetch.Failed({ message: error }),
-        notice: "",
-      }),
+    LoadedResolution: ($) => {
+      const { resolution } = $.queries;
+
+      if (resolution._tag === "Success") {
+        const url =
+          $.model.fetch._tag === "Loading"
+            ? $.model.fetch.url
+            : $.model.url.trim();
+
+        const applied = applyResolved($.model, resolution.value, url);
+
+        return applied.commands.length > 0
+          ? $.evolve(applied.fields).run(...applied.commands)
+          : $.evolve(applied.fields);
+      }
+
+      if (resolution._tag === "Failure") {
+        const error = Option.getOrElse(
+          Cause.findErrorOption(resolution.cause),
+          () => "Could not fetch this link."
+        );
+
+        return $.evolve({
+          assets: [],
+          error,
+          fetch: HomeFetch.Failed({ message: error }),
+          notice: "",
+        });
+      }
+
+      return $.model;
+    },
     SubmittedForm: ($) => {
       const url = $.model.url.trim();
 
@@ -455,32 +486,13 @@ const HomeNoDeps = HomeDef.make({
         });
       }
 
-      // a fresh answer for the same link skips the network; the clock read
-      // decides, so update never depends on a clock it cannot observe
-      if ($.model.recent?.url === url) {
-        return $.evolve({ error: "", notice: "" }).run(ReadClock.make({ url }));
-      }
-
+      // Loading enables the resolve query; the cache answers fresh entries
+      // itself and refetches stale ones, so update issues no Command.
       return $.evolve({
         error: "",
         fetch: HomeFetch.Loading({ url }),
         notice: "",
-      }).run(ResolveUrl.make({ url }));
-    },
-    SucceededClock: ($, { now, url }) => {
-      const { recent } = $.model;
-
-      if (recent && recent.url === url && now - recent.at < FRESH_MS) {
-        const applied = applyResolved($.model, recent.assets, url);
-
-        return applied.commands.length > 0
-          ? $.evolve(applied.fields).run(...applied.commands)
-          : $.evolve(applied.fields);
-      }
-
-      return $.evolve({ fetch: HomeFetch.Loading({ url }) }).run(
-        ResolveUrl.make({ url })
-      );
+      });
     },
     SucceededConvertGif: ($, { blob, videoUrl }) => {
       const asset = $.model.assets.find((entry) => entry.videoUrl === videoUrl);
@@ -533,26 +545,13 @@ const HomeNoDeps = HomeDef.make({
             : "Copied link — paste it anywhere to share the GIF.",
         pendingCopies: without($.model.pendingCopies, videoUrl),
       }),
-    SucceededResolve: ($, { assets, resolvedAt, url }) => {
-      const applied = applyResolved($.model, assets, url);
-
-      const fields = {
-        ...applied.fields,
-        recent: { assets: [...assets], at: resolvedAt, url },
-      } satisfies UiStruct.EvolveFields<HomeModel>;
-
-      return applied.commands.length > 0
-        ? $.evolve(fields).run(...applied.commands)
-        : $.evolve(fields);
-    },
   },
   view: homeView,
 });
 
 export const Home = HomeNoDeps.pipe(
   Component.provide([
-    ResolveUrl.layer,
-    ReadClock.layer,
+    SearchResolve.layer,
     ConvertGif.layer,
     SaveGif.layer,
     GoDownload.layer,

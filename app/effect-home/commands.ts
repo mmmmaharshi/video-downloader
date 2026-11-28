@@ -1,4 +1,4 @@
-/* eslint-disable eslint/max-classes-per-file -- the six home Commands are one view's side-effect surface; splitting them would scatter a single update's commands. */
+/* eslint-disable eslint/max-classes-per-file -- the four home Commands are one view's side-effect surface; splitting them would scatter a single update's commands. */
 // Module: EffectHomeCommands — the home view's side effects as Effect UI
 // Command.Services. Bodies are the Foldkit bodies, with typed failures
 // mapped to Succeeded/Failed messages via Effect.match. SaveGif and
@@ -13,64 +13,7 @@ import {
   gifFileReps,
 } from "../lib/gif-convert";
 import type { ClipboardReps } from "../lib/gif-convert";
-import { resolveResultSchema } from "../lib/resolve-query";
-import { API_RESOLVE } from "../lib/routes";
 import { HomeMessage } from "./home-schema";
-
-const NETWORK_ERROR = "Network error. Check your connection and try again.";
-
-export class ResolveUrl extends Command.Service<ResolveUrl>()(
-  "home/ResolveUrl",
-  {
-    args: { url: Schema.String },
-    success: HomeMessage,
-  }
-) {
-  static readonly layer = this.toLayer(({ url }) =>
-    Effect.gen(function* resolve() {
-      const form = new FormData();
-
-      form.set("url", url);
-
-      const response = yield* Effect.tryPromise({
-        catch: () => NETWORK_ERROR,
-        try: () => fetch(API_RESOLVE, { body: form, method: "POST" }),
-      });
-
-      const json: unknown = yield* Effect.tryPromise({
-        catch: () => NETWORK_ERROR,
-        try: () => response.json(),
-      });
-
-      const decoded = yield* Schema.decodeUnknownEffect(resolveResultSchema)(
-        json
-      ).pipe(Effect.mapError(() => "Bad response. Try again."));
-
-      if ("error" in decoded) {
-        return yield* Effect.fail(decoded.error);
-      }
-
-      return { assets: decoded.assets, resolvedAt: Date.now(), url };
-    }).pipe(
-      Effect.match({
-        onFailure: (error) => HomeMessage.FailedResolve({ error }),
-        onSuccess: ({ assets, resolvedAt }) =>
-          HomeMessage.SucceededResolve({ assets, resolvedAt, url }),
-      })
-    )
-  );
-}
-
-export class ReadClock extends Command.Service<ReadClock>()("home/ReadClock", {
-  args: { url: Schema.String },
-  success: HomeMessage,
-}) {
-  static readonly layer = this.toLayer(({ url }) =>
-    Effect.sync(() => Date.now()).pipe(
-      Effect.map((now) => HomeMessage.SucceededClock({ now, url }))
-    )
-  );
-}
 
 export class ConvertGif extends Command.Service<ConvertGif>()(
   "home/ConvertGif",

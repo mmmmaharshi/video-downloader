@@ -50,13 +50,6 @@ export const HomeModel = Schema.Struct({
   notice: Schema.String,
   pendingCopies: Schema.Array(Schema.String),
   pendingDownloads: Schema.Array(Schema.String),
-  recent: Schema.optional(
-    Schema.Struct({
-      assets: Schema.Array(resolvedAssetSchema),
-      at: Schema.Number,
-      url: Schema.String,
-    })
-  ),
   url: Schema.String,
 });
 
@@ -71,9 +64,8 @@ export const HomeMessage = UiSchema.TaggedEnum({
   CompletedSaveGif: { videoUrl: Schema.String },
   FailedConvertGif: { videoUrl: Schema.String },
   FailedCopyGif: { videoUrl: Schema.String },
-  FailedResolve: { error: Schema.String },
+  LoadedResolution: {},
   SubmittedForm: {},
-  SucceededClock: { now: Schema.Number, url: Schema.String },
   SucceededConvertGif: {
     blob: Schema.instanceOf(Blob),
     videoUrl: Schema.String,
@@ -81,11 +73,6 @@ export const HomeMessage = UiSchema.TaggedEnum({
   SucceededCopyGif: {
     mode: Schema.Literals(["gif", "link"]),
     videoUrl: Schema.String,
-  },
-  SucceededResolve: {
-    assets: Schema.Array(resolvedAssetSchema),
-    resolvedAt: Schema.Number,
-    url: Schema.String,
   },
 });
 

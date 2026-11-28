@@ -27,10 +27,13 @@ describe("fetch-machine", () => {
     expect(report.ok).toBe(true);
   });
 
-  test("Submitted then Resolved settles Ready", async () => {
+  test("SubmittedForm then SucceededResolve settles Ready", async () => {
     const trace = await Effect.runPromise(
       MachineTest.run(FetchMachine, {
-        events: [FetchEvents.Submitted({ url }), FetchEvents.Resolved({ url })],
+        events: [
+          FetchEvents.SubmittedForm({ url }),
+          FetchEvents.SucceededResolve({ url }),
+        ],
       })
     );
 
@@ -44,12 +47,12 @@ describe("fetch-machine", () => {
     expect(report.checks[0]?.status).toBe("passed");
   });
 
-  test("Submitted then Rejected settles Failed", async () => {
+  test("SubmittedForm then FailedResolve settles Failed", async () => {
     const trace = await Effect.runPromise(
       MachineTest.run(FetchMachine, {
         events: [
-          FetchEvents.Submitted({ url }),
-          FetchEvents.Rejected({ message: "Post not found." }),
+          FetchEvents.SubmittedForm({ url }),
+          FetchEvents.FailedResolve({ message: "Post not found." }),
         ],
       })
     );

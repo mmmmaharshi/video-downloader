@@ -3,7 +3,7 @@
 - Always respond to the user with `$simple-english` `$i-have-adhd`.
 - Question the premise once, up front, when a simpler or sturdier path exists; then do what is chosen. Silence means the requested path is the best one found.
 - Analyze thoroughly, then recommend one option with its evidence. Do not hand back menus, and do not hedge.
-- Follow all guidelines defined in @CODING_STANDARDS.md for every code change, review, and architectural decision in this repository.
+- Follow the `$coding-standards` skill for every code change, review, and architectural decision in this repository.
 - Use Bun (https://bun.sh/llms.txt) as the runtime and package manager for this project.
 - The stack is mid-migration to AFE on Cloudflare (see `docs/adr/0003-afe-on-cloudflare-with-scandinavian-ui.md`). Do not reintroduce the pieces ADR-0003 retires.
 
@@ -49,17 +49,18 @@ Single-context: the domain doc is `CONTEXT.md` at the root — glossary and seam
 - `bun run check` verifies lint + format; `bun run fix` repairs.
 - Don't disable rules to make check pass. When a rule conflicts with real semantics, the exception is an inline disable with a stated reason: `// eslint-disable-next-line <rule> -- why`, or a config entry carrying the same reason.
 - Every opt-in preset is on: `js-plugins` (github, sonarjs, react-doctor, TSDoc and JSDoc), `anti-slop`, `shadcn`, `gdp`, and `landmines`.
-- Four config-level exceptions, each because the rule contradicts a documented repo rule:
+- Five config-level exceptions, each because the rule contradicts a documented repo rule:
   - `landmines-style/no-comments` — this repo comments the why the code cannot show.
   - `landmines-types/no-explicit-return-types` — Effect programs state their failure union at the call site.
   - `sonarjs/shorthand-property-grouping` — `sort-keys` orders keys alphabetically, so grouping the shorthand ones cannot also pass.
   - `sonarjs/no-undefined-assignment` — the wire contract marks absent fields `undefined` via `Schema.optional`; `null` is not in the type.
+  - `sonarjs/no-redundant-optional` — Effect UI requires `exactOptionalPropertyTypes`, under which `?` and `| undefined` differ, so `Schema.optional` wire fields need both.
 - Test files turn off `sonarjs/no-hardcoded-ip`, `landmines-testing/no-test-doubles`, and `landmines-testing/no-flake-masking`: fixtures address hosts by literal IP, and tests inject `FetchDeps` layers by design.
-- `app/foldkit-home/main.ts` turns off `sonarjs/function-name`: Foldkit message tags are PascalCase.
+- `app/effect-home/*.ts` turns off `sonarjs/function-name`: Effect UI message tags are PascalCase.
 - Keep oxlint's `--type-aware` off; doctor expects the stock setup otherwise.
 
 ## Editing these rules
 
-- Before adding a rule here or in `CODING_STANDARDS.md`, check it does not already exist; merge into or modify the existing one instead.
+- Before adding a rule here or in `$coding-standards`, check it does not already exist; merge into or modify the existing one instead.
 - Use canonical engineering terms over explanatory jargon, and keep sentences short.
 - Only add a rule that changes behavior on real work. Structure wording per https://raw.githubusercontent.com/mattpocock/skills/refs/heads/main/skills/productivity/writing-for-agents/SKILL.md.

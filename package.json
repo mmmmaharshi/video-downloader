@@ -15,11 +15,10 @@
   },
   "dependencies": {
     "@cloudflare/workers-types": "5.20261114.1",
-    "@foldkit/ui": "0.170.0",
-    "@foldkit/vite-plugin": "0.29.0",
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@dec1ca9",
     "@fontsource-variable/geist-pixel": "^5.3.1",
+    "@typeonce/effect-machine": "0.47.1",
     "effect": "4.1.4",
-    "foldkit": "0.170.0",
     "gifenc": "^1.0.3"
   },
   "devDependencies": {

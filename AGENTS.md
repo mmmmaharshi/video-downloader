@@ -10,7 +10,7 @@
 ## Styling
 
 - HeroUI is retired from routes: no HeroUI import remains (styles import removed with the old home). Do not reintroduce it.
-- Home UI is Foldkit with the `$scandinavian-design` system: near-black canvas, neutral alpha ink, restraint, no decorative color. One primary action per view. Left-align text. It lives in `app/foldkit-home/` (Model, Messages, update, view, Commands); `app/client/entry.ts` boots it as the page application via `Runtime.run`.
+- Home UI is Effect UI with the `$scandinavian-design` system: near-black canvas, neutral alpha ink, restraint, no decorative color. One primary action per view. Left-align text. It lives in `app/effect-home/` (Model, Messages, update, view, Commands as `Command.Service`, fetch lifecycle in `fetch-machine.ts` via `@typeonce/effect-machine`); `app/client/entry.ts` mounts it with `BrowserHost.mount`.
 - Keep the dark theme (`<html class="dark" data-theme="dark">` in `index.html`) and the Geist Pixel Variable typeface (`--font-sans` in `app/app.css`).
 - Layout with standard Tailwind utilities only. No custom CSS beyond the tailwind import and the font token.
 

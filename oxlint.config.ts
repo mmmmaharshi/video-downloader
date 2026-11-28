@@ -29,9 +29,9 @@ export default defineConfig({
   ],
   overrides: [
     {
-      // Foldkit message tags are PascalCase by the framework's convention: the
-      // Messages union and update table both use those names.
-      files: ["app/foldkit-home/main.ts"],
+      // Effect UI message tags are PascalCase by the framework's convention:
+      // the Messages union and update table both use those names.
+      files: ["app/effect-home/*.ts"],
       rules: { "sonarjs/function-name": "off" },
     },
     {
@@ -60,6 +60,10 @@ export default defineConfig({
     // The wire contract marks absent fields optional with `undefined`
     // (Schema.optional); `null` is not part of that type.
     "sonarjs/no-undefined-assignment": "off",
+    // Effect UI requires `exactOptionalPropertyTypes`, under which `?`
+    // (key may be absent) and `| undefined` (key may hold undefined)
+    // differ, so Schema.optional wire fields need both.
+    "sonarjs/no-redundant-optional": "off",
   },
   settings: jsPluginSettings,
 });

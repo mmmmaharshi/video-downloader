@@ -1,5 +1,4 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
-import { foldkit } from "@foldkit/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 
@@ -9,7 +8,7 @@ import { defineConfig } from "vite";
 // The Worker shape lives in cloudflare.config.ts, which both this plugin and
 // `cf deploy` read.
 export default defineConfig({
-  plugins: [tailwindcss(), foldkit(), cloudflare()],
+  plugins: [tailwindcss(), cloudflare()],
   server: {
     port: 5173,
   },

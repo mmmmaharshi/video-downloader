@@ -11,6 +11,7 @@ import { Effect } from "effect";
 import { fetchDepsLayer } from "./fetch-deps";
 import type { HostLookup } from "./public-host";
 import { toThrownResponse, transferProgram } from "./transfer-effect";
+import type { TransferCache } from "./transfer-effect";
 
 export interface TransferDeps {
   fetch?: typeof fetch | undefined;
@@ -20,6 +21,11 @@ export interface TransferDeps {
   range?: string | null | undefined;
   /** lower cap for tests; one download's worth by default */
   maxBytes?: number | undefined;
+  cache?: TransferCache | undefined;
+  cacheTtlSec?: number | undefined;
+  now?: number | undefined;
+  /** the client's disconnect signal, aborting the upstream with it */
+  signal?: AbortSignal | null | undefined;
 }
 
 export const proxy = (
@@ -33,9 +39,13 @@ export const proxy = (
     Effect.mapError(
       Effect.provide(
         transferProgram({
+          cache: deps.cache,
+          cacheTtlSec: deps.cacheTtlSec,
           maxBytes: deps.maxBytes,
           maxMs: deps.maxMs,
+          now: deps.now,
           range: deps.range,
+          signal: deps.signal,
           stem,
           videoUrl,
         }),

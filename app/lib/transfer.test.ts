@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import { stubFetch } from "./fake-fetch";
 import { proxy as proxyRaw } from "./transfer";
 import type { TransferDeps } from "./transfer";
+import { createTransferCache } from "./transfer-effect";
 
 // deterministic DNS: every proxy call runs the public-host guard
 const publicHost = () => ["93.184.216.34"];
@@ -380,5 +381,249 @@ describe("proxy", () => {
     );
 
     expect(res.status).toBe(413);
+  });
+});
+
+describe("proxy disconnect", () => {
+  test("stops pulling upstream when the client disconnects mid-stream", async () => {
+    const client = new AbortController();
+    let pulls = 0;
+    let upstreamAborted = false;
+    const chunk = new TextEncoder().encode("0123456789");
+
+    const fetching = stubFetch((_url, init) => {
+      const signal = init?.signal ?? null;
+
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            // the stub honors the abort the way a runtime does: the fetch
+            // signal going away destroys the body mid-stream
+            signal?.addEventListener(
+              "abort",
+              () => {
+                upstreamAborted = true;
+                controller.error(
+                  signal.reason ?? new Error("upstream aborted")
+                );
+              },
+              { once: true }
+            );
+          },
+          pull(controller) {
+            pulls += 1;
+            controller.enqueue(chunk);
+          },
+        }),
+        { headers: { "content-type": "video/mp4" }, status: 200 }
+      );
+    });
+
+    const res = await proxy(CDN, "ABC123", {
+      fetch: fetching,
+      signal: client.signal,
+    });
+
+    const reader = res.body?.getReader();
+
+    if (!reader) {
+      throw new Error("expected a response body");
+    }
+
+    await reader.read();
+
+    const pulled = pulls;
+
+    expect(pulled).toBeGreaterThan(0);
+
+    client.abort();
+
+    // the destroyed body surfaces as a failed read, with nothing pulled after
+    await expect(reader.read()).rejects.toBeDefined();
+    expect(upstreamAborted).toBe(true);
+    expect(pulls).toBe(pulled);
+  });
+});
+
+const countingManifest = (calls: { count: number }, body: string) =>
+  stubFetch(() => {
+    calls.count += 1;
+
+    return new Response(body, {
+      headers: { "content-type": "application/vnd.apple.mpegurl" },
+      status: 200,
+    });
+  });
+
+describe("proxy cache", () => {
+  const PLAYLIST_URL = "https://cdn.example/hls/master.m3u8?x=1";
+
+  const PLAYLIST = [
+    "#EXTM3U",
+    "#EXT-X-VERSION:3",
+    "seg-1.ts",
+    "",
+    '#EXT-X-KEY:METHOD=AES-128,URI="key.bin"',
+  ].join("\n");
+
+  test("serves a repeated manifest from cache without refetching", async () => {
+    const cache = createTransferCache();
+    const calls = { count: 0 };
+    const fetching = countingManifest(calls, PLAYLIST);
+
+    const first = await proxy(PLAYLIST_URL, "abc", {
+      cache,
+      fetch: fetching,
+      now: 1000,
+    });
+
+    const second = await proxy(PLAYLIST_URL, "abc", {
+      cache,
+      fetch: fetching,
+      now: 2000,
+    });
+
+    expect(calls.count).toBe(1);
+
+    const secondText = await second.text();
+
+    expect(secondText).toBe(await first.text());
+    expect(secondText).toContain("https://cdn.example/hls/seg-1.ts");
+  });
+
+  test("refetches a manifest after the cache TTL expires", async () => {
+    const cache = createTransferCache();
+    const calls = { count: 0 };
+    const fetching = countingManifest(calls, PLAYLIST);
+
+    await proxy(PLAYLIST_URL, "abc", { cache, fetch: fetching, now: 1000 });
+    await proxy(PLAYLIST_URL, "abc", { cache, fetch: fetching, now: 2000 });
+
+    expect(calls.count).toBe(1);
+
+    // the default TTL is 120s: past it the entry is gone and the fetch repeats
+    await proxy(PLAYLIST_URL, "abc", {
+      cache,
+      fetch: fetching,
+      now: 121_001,
+    });
+
+    expect(calls.count).toBe(2);
+  });
+
+  test("clamps the cache TTL into 30-300s", async () => {
+    const cache = createTransferCache();
+    const calls = { count: 0 };
+    const fetching = countingManifest(calls, PLAYLIST);
+
+    // 10s clamps up to 30s: fresh at +29s, stale at +31s
+    await proxy(PLAYLIST_URL, "abc", {
+      cache,
+      cacheTtlSec: 10,
+      fetch: fetching,
+      now: 5000,
+    });
+    await proxy(PLAYLIST_URL, "abc", {
+      cache,
+      cacheTtlSec: 10,
+      fetch: fetching,
+      now: 34_000,
+    });
+
+    expect(calls.count).toBe(1);
+
+    await proxy(PLAYLIST_URL, "abc", {
+      cache,
+      cacheTtlSec: 10,
+      fetch: fetching,
+      now: 36_000,
+    });
+
+    expect(calls.count).toBe(2);
+
+    // 10000s clamps down to 300s: still fresh at +299s
+    await proxy(PLAYLIST_URL, "abc", {
+      cache,
+      cacheTtlSec: 10_000,
+      fetch: fetching,
+      now: 335_000,
+    });
+
+    expect(calls.count).toBe(2);
+  });
+
+  test("holds the byte cap on a cached manifest", async () => {
+    const cache = createTransferCache();
+    const calls = { count: 0 };
+    const fetching = countingManifest(calls, "#EXTM3U\nseg-1.ts\n");
+    const url = "https://cdn.example/hls/capped.m3u8";
+
+    await proxy(url, "abc", { cache, fetch: fetching, now: 1000 });
+
+    expect(calls.count).toBe(1);
+
+    // the cached playlist is 17 bytes: a 10-byte cap refuses it from cache too
+    const res = await thrown(
+      proxy(url, "abc", { cache, fetch: fetching, maxBytes: 10, now: 2000 })
+    );
+
+    expect(res.status).toBe(413);
+    expect(calls.count).toBe(1);
+  });
+
+  test("does not cache a manifest that exceeds the byte cap", async () => {
+    const cache = createTransferCache();
+    const calls = { count: 0 };
+    const huge = `#EXTM3U\n${"x".repeat(100)}`;
+    const fetching = countingManifest(calls, huge);
+    const url = "https://cdn.example/hls/huge.m3u8";
+
+    const res = await thrown(
+      proxy(url, "abc", { cache, fetch: fetching, maxBytes: 10, now: 1000 })
+    );
+
+    expect(res.status).toBe(413);
+
+    await proxy(url, "abc", { cache, fetch: fetching, now: 2000 });
+
+    expect(calls.count).toBe(2);
+  });
+
+  test("skips redirect hops on a repeated download", async () => {
+    const cache = createTransferCache();
+    const paths: string[] = [];
+
+    const fetching = stubFetch((url) => {
+      const path = new URL(url).pathname;
+
+      paths.push(path);
+
+      if (path === "/video") {
+        return new Response(null, {
+          headers: { location: "/final.mp4" },
+          status: 302,
+        });
+      }
+
+      return new Response("video-bytes", {
+        headers: { "content-type": "video/mp4" },
+        status: 200,
+      });
+    });
+
+    const first = await proxy("https://cdn.example/video", "abc", {
+      cache,
+      fetch: fetching,
+    });
+
+    expect(await first.text()).toBe("video-bytes");
+
+    const second = await proxy("https://cdn.example/video", "abc", {
+      cache,
+      fetch: fetching,
+    });
+
+    expect(await second.text()).toBe("video-bytes");
+    expect(paths).toEqual(["/video", "/final.mp4", "/final.mp4"]);
   });
 });

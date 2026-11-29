@@ -2,9 +2,10 @@
 // Interface: getYouTubeFormats(id, deps?) → TubeAsset[] (best rendition first).
 // The IOS client returns plain playback URLs with no attestation; the default WEB
 // client is gated and yields none. Some videos (typically label music) refuse anonymous
-// playback on every IOS url, so a HEAD probe walks each ladder until a rung
-// plays and ANDROID (360p, playable) is the fallback. A sweep that answers OK
-// but plays nothing is usually throttling, so it runs once more before giving up.
+// playback on every IOS url, so a first-byte Range probe gates each ladder in
+// parallel and ANDROID (360p, playable) is the fallback. A ladder that answers
+// OK but plays nothing is usually throttling, so only the failed rungs are
+// re-probed once; a progressive url stamped with its byte length skips probing.
 // Seam: getInfo + fetch (live Innertube in prod, stubs in tests).
 // The vocabulary is re-exported from youtube-types so callers keep one path.
 
@@ -82,6 +83,7 @@ const CLIENTS: Record<
 };
 
 const InnertubeFormat = Schema.Struct({
+  contentLength: Schema.optional(Schema.String),
   height: Schema.optional(Schema.Number),
   mimeType: Schema.optional(Schema.String),
   url: Schema.optional(Schema.String),
@@ -108,18 +110,24 @@ const InnertubePlayer = Schema.Struct({
 
 const toFormat =
   (muxed: boolean) =>
-  (f: typeof InnertubeFormat.Type): TubeFormat[] =>
-    f.url === undefined || f.mimeType === undefined
-      ? []
-      : [
-          {
-            height: f.height,
-            mime_type: f.mimeType,
-            muxed,
-            url: f.url,
-            width: f.width,
-          },
-        ];
+  (f: typeof InnertubeFormat.Type): TubeFormat[] => {
+    if (f.url === undefined || f.mimeType === undefined) {
+      return [];
+    }
+
+    // the byte length proves a progressive url playable without a probe, so it
+    // rides along typed; the probe skip below reads it, not the URL alone.
+    const format: TubeFormat = {
+      contentLength: f.contentLength,
+      height: f.height,
+      mime_type: f.mimeType,
+      muxed,
+      url: f.url,
+      width: f.width,
+    };
+
+    return [format];
+  };
 
 // The InnerTube POST goes through the same guarded seam as every other read:
 // an injected fetch and lookup must cover this call too, not only the probe.

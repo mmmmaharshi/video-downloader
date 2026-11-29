@@ -11,6 +11,7 @@ export interface TubeAsset {
 export type ClientName = "IOS" | "ANDROID";
 
 export interface TubeFormat {
+  contentLength?: string | undefined;
   url?: string | undefined;
   mime_type: string;
   width?: number | undefined;

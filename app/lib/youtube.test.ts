@@ -14,9 +14,16 @@ const info = (
   reason,
 });
 
-const mp4 = (url: string, height: number) => ({
+const mp4 = (
+  url: string,
+  height: number,
+  muxed = false,
+  contentLength?: string
+) => ({
+  ...(contentLength === undefined ? null : { contentLength }),
   height,
   mime_type: "video/mp4",
+  muxed,
   url,
   width: 0,
 });
@@ -107,6 +114,44 @@ describe("getYouTubeFormats", () => {
     });
 
     expect(formats.map((f) => f.title)).toEqual(["Never Gonna Give You Up"]);
+  });
+
+  test("probes with a first-byte Range request instead of a bare HEAD", async () => {
+    const seen: { method: string | undefined; range: string | null }[] = [];
+
+    const formats = await getYouTubeFormats("dQw4w9WgXcQ", {
+      fetch: stubFetch((_url, init) => {
+        seen.push({
+          method: init?.method,
+          range: new Headers(init?.headers).get("range"),
+        });
+
+        return new Response(null, { status: 200 });
+      }),
+      getInfo: () => info([mp4("https://x/720.mp4", 720)]),
+      lookup: publicHost,
+    });
+
+    expect(formats.map((f) => f.videoUrl)).toEqual(["https://x/720.mp4"]);
+    expect(seen[0]).toMatchObject({ method: "GET", range: "bytes=0-0" });
+  });
+
+  test("skips probes when the player response proves playability", async () => {
+    let calls = 0;
+
+    const formats = await getYouTubeFormats("dQw4w9WgXcQ", {
+      fetch: stubFetch(() => {
+        calls += 1;
+
+        return new Response(null, { status: 200 });
+      }),
+      getInfo: () =>
+        info([mp4("https://x/720.mp4", 720, true, "1184053")], "OK"),
+      lookup: publicHost,
+    });
+
+    expect(formats.map((f) => f.videoUrl)).toEqual(["https://x/720.mp4"]);
+    expect(calls).toBe(0);
   });
 
   test("refuses a redirect from a public format host to a private host", async () => {

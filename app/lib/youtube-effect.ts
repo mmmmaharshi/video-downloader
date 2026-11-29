@@ -1,4 +1,4 @@
-import { Context, Effect } from "effect";
+import { Context, Duration, Effect, Random } from "effect";
 
 import { FetchDeps } from "./fetch-deps";
 import { fetchGuarded } from "./guarded-fetch";
@@ -12,10 +12,11 @@ import type {
 
 // Module: YouTubeEffect — the anonymous MP4 extraction as an Effect program.
 // The IOS client returns plain playback URLs with no attestation; some videos
-// refuse anonymous playback on every IOS url, so a HEAD probe gates every
-// rung and ANDROID is the fallback. A sweep that answers OK but plays
-// nothing is usually throttling, not an unplayable video, so it runs once
-// more after a breath before reporting empty. Dependencies arrive as Layers
+// refuse anonymous playback on every IOS url, so a first-byte Range probe
+// gates every rung and ANDROID is the fallback. A ladder that answers OK but
+// plays nothing is usually throttling, not an unplayable video, so only the
+// failed rungs are re-probed once, after a jittered breath, instead of
+// re-sweeping every client. Dependencies arrive as Layers
 // (FetchDeps for transport, YouTubeInfo for InnerTube); failures are a plain
 // tagged union, mapped to the legacy user-facing strings at the bridge in
 // youtube.ts, which keeps getYouTubeFormats' thrown-Error contract.
@@ -98,25 +99,57 @@ const bestMp4s = (info: TubeInfo): RungChoice => {
   };
 };
 
+// A politeness bound, not a tuned optimum: at most four probes share the
+// injected fetch client at once, enough to hide per-rung latency behind one
+// round trip without hammering the host the probes are measuring. Raise it
+// only with round-trip evidence. The client stays shared — one injected
+// doFetch for every probe, never a client per rung — so keepalive reuse is the
+// transport's default, not something this module configures.
+const PROBE_CONCURRENCY = 4;
+
 // An InnerTube format url is upstream-supplied; the guarded loop checks every
 // hop so a redirect cannot carry the probe onto a private host. A failed probe
 // means the client cannot play this video, not that the whole resolve failed.
-const probeHead = (url: string): Effect.Effect<boolean, never, FetchDeps> =>
+const probeRange = (url: string): Effect.Effect<boolean, never, FetchDeps> =>
   Effect.gen(function* probe() {
     const { doFetch, lookup } = yield* FetchDeps;
 
     return yield* Effect.promise(async () => {
+      const http = { doFetch, lookup };
+
       try {
-        const { res } = await fetchGuarded({ doFetch, lookup }, url, {
-          method: "HEAD",
+        const { res } = await fetchGuarded(http, url, {
+          headers: { Range: "bytes=0-0" },
+          method: "GET",
         });
+
+        // 206 (with Content-Range) proves servable bytes and 200 proves an
+        // alive-but-Range-ignorant host; only 416 marks a dead rung outright.
+        if (res.status === 416) {
+          return false;
+        }
 
         return res.ok;
       } catch {
-        return false;
+        // the host failed the Range request itself (reset, refused Range):
+        // measure a bare HEAD before condemning the rung, and only then.
+        try {
+          const { res } = await fetchGuarded(http, url, { method: "HEAD" });
+
+          return res.ok;
+        } catch {
+          return false;
+        }
       }
     });
   });
+
+// liveGetInfo stamps each progressive url with the player response's byte
+// length (see youtube.ts); a stamped rung needs no probe.
+const isProven = (format: TubeFormat): boolean =>
+  format.muxed === true &&
+  format.url !== undefined &&
+  format.contentLength !== undefined;
 
 // One client's answer, reduced to the four things the sweep acts on.
 type ClientOutcome =
@@ -129,19 +162,46 @@ type ClientOutcome =
       readonly tag: "playable";
     };
 
-// the best rung usually decides, but a throttled head rung must not condemn the
-// rest of the ladder: probe down it until one plays
-const anyPlayable = (
-  assets: TubeAsset[]
-): Effect.Effect<boolean, never, FetchDeps> =>
+// the best rung usually decides, but a throttled first rung must not condemn
+// the rest of the ladder: probe the rungs in parallel (Effect.all keeps input
+// order, so the ladder still reads best-first) and, when none answers, retry
+// only the failed rungs once instead of re-sweeping every client. The result
+// aligns with the input rungs so the caller can merge it back.
+const probeLadder = (
+  rungs: TubeAsset[]
+): Effect.Effect<boolean[], never, FetchDeps> =>
   Effect.gen(function* probe() {
-    for (const candidate of assets) {
-      if (yield* probeHead(candidate.videoUrl)) {
-        return true;
-      }
+    const first = yield* Effect.all(
+      rungs.map((candidate) => probeRange(candidate.videoUrl)),
+      { concurrency: PROBE_CONCURRENCY }
+    );
+
+    if (first.every(Boolean)) {
+      return first;
     }
 
-    return false;
+    // the ladder answered OK but plays nothing: usually throttling, so breathe
+    // with jitter (concurrent resolvers must not march in lockstep) and
+    // re-probe only the rungs that failed. Random is injectable, so tests pin
+    // it with a seed instead of racing wall-clock time.
+    const jitter = yield* Random.next;
+
+    yield* Effect.sleep(Duration.millis(250 + jitter * 500));
+
+    const failedIndexes = first.flatMap((ok, index) => (ok ? [] : [index]));
+
+    const second = yield* Effect.all(
+      failedIndexes.map((index) => probeRange(rungs[index].videoUrl)),
+      { concurrency: PROBE_CONCURRENCY }
+    );
+
+    const merged = [...first];
+
+    for (const [k, rungIndex] of failedIndexes.entries()) {
+      merged[rungIndex] = Boolean(second[k]);
+    }
+
+    return merged;
   });
 
 const attemptClient = (
@@ -173,7 +233,31 @@ const attemptClient = (
 
     const { assets, muxed } = bestMp4s(info);
 
-    if (assets.length === 0 || !(yield* anyPlayable(assets))) {
+    if (assets.length === 0) {
+      return { tag: "none" as const };
+    }
+
+    // a progressive url stamped with its byte length is proven playable by
+    // the player response itself: probe only the unstamped rungs instead of
+    // re-learning what InnerTube already said. The ladder keeps its shape:
+    // playable means some rung is proven or probed alive.
+    const provenUrls = new Set<string>();
+
+    for (const format of info.formats) {
+      if (isProven(format) && format.url !== undefined) {
+        provenUrls.add(format.url);
+      }
+    }
+
+    const unproven = assets.filter(
+      (candidate) => !provenUrls.has(candidate.videoUrl)
+    );
+
+    const probed = unproven.length === 0 ? [] : yield* probeLadder(unproven);
+
+    const playable = unproven.length < assets.length || probed.some(Boolean);
+
+    if (!playable) {
       return { tag: "none" as const };
     }
 
@@ -189,7 +273,7 @@ type SweepResult =
   | { readonly assets: TubeAsset[]; readonly tag: "muxed" | "silent" }
   | { readonly cause: unknown; readonly tag: "unreachable" }
   | { readonly reason: string; readonly tag: "unavailable" }
-  | { readonly tag: "retry" };
+  | { readonly tag: "empty" };
 
 const runSweep = (
   id: string,
@@ -235,7 +319,7 @@ const runSweep = (
       return { reason, tag: "unavailable" as const };
     }
 
-    return { tag: "retry" as const };
+    return { tag: "empty" as const };
   });
 
 export const getYouTubeFormatsProgram = (
@@ -244,32 +328,27 @@ export const getYouTubeFormatsProgram = (
   Effect.gen(function* program() {
     const { getInfo } = yield* YouTubeInfo;
 
-    // at most two sweeps: the second answers a throttled first, and a video
-    // with truly no mp4 answer costs one extra second, not an endless probe
-    for (let sweep = 0; sweep < 2; sweep += 1) {
-      const result = yield* runSweep(id, getInfo);
+    // one sweep: throttling is answered by the per-rung retry inside the
+    // probe, so a video with truly no mp4 answer costs no second sweep and
+    // no fixed sleep.
+    const result = yield* runSweep(id, getInfo);
 
-      if (result.tag === "muxed" || result.tag === "silent") {
-        return result.assets;
-      }
+    if (result.tag === "muxed" || result.tag === "silent") {
+      return result.assets;
+    }
 
-      if (result.tag === "unreachable") {
-        return yield* Effect.fail({
-          _tag: "YouTubeUnreachable" as const,
-          cause: result.cause,
-        });
-      }
+    if (result.tag === "unreachable") {
+      return yield* Effect.fail({
+        _tag: "YouTubeUnreachable" as const,
+        cause: result.cause,
+      });
+    }
 
-      if (result.tag === "unavailable") {
-        return yield* Effect.fail({
-          _tag: "YouTubeUnavailable" as const,
-          reason: result.reason,
-        });
-      }
-
-      if (sweep === 0) {
-        yield* Effect.sleep("1 second");
-      }
+    if (result.tag === "unavailable") {
+      return yield* Effect.fail({
+        _tag: "YouTubeUnavailable" as const,
+        reason: result.reason,
+      });
     }
 
     return [];

@@ -1,19 +1,13 @@
 // Module: EffectHome — the home view as an Effect UI component.
-// Ports app/foldkit-home: the same Model (with a `fetch` field mirroring
-// FetchMachine in place of the status string), exhaustive update, view, and
-// Commands. Entry wiring comes in a later slice.
+// The Model holds the resolve lifecycle as a fetch field mirroring
+// FetchMachine; downloads are plain links, so the view issues no Commands.
 import { Component } from "@effect/ui";
-import type { UiStruct } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Cause, Option } from "effect";
 
 import { containerOf, isManifestContainer } from "../lib/container";
-import { canCopyGif, hasWorker } from "../lib/gif-convert";
 import { EMPTY_LINK } from "../lib/messages";
-import { stemOf } from "../lib/stem";
-import { ConvertGif, CopyGif, GoDownload, SaveGif } from "./commands";
 import {
-  GifConversion,
   HomeEvents,
   HomeFetch,
   HomeMessage,
@@ -44,87 +38,15 @@ const HomeDef = Html.component({
   },
 });
 
-// An X gif is an mp4 wearing the flag: only it converts.
-const without = (urls: readonly string[], url: string): string[] =>
-  urls.filter((entry) => entry !== url);
-
-const withUrl = (urls: readonly string[], url: string): string[] =>
-  urls.includes(url) ? [...urls] : [...urls, url];
-
-const conversionOf = (model: HomeModel, videoUrl: string) =>
-  model.conversions[videoUrl];
-
-// The saved gif carries the mp4's name, with the gif container.
-const gifFilename = (model: HomeModel, videoUrl: string): string => {
-  const index = model.assets.findIndex((asset) => asset.videoUrl === videoUrl);
-
-  if (index === -1) {
-    return "video.gif";
-  }
-
-  return `${stemOf(model.assets, index)}.gif`;
-};
-
-// The one rule for "needs a conversion": a video gif, a worker to run it, and
-// no stored result yet.
-const needsConversion = (
-  model: HomeModel,
-  asset: Asset,
-  conversions: HomeModel["conversions"]
-): boolean =>
-  asset.gif === "video" &&
-  model.capabilities.worker &&
-  conversions[asset.videoUrl] === undefined;
-
-// One place answers a resolved list, whether it came from the network or the
-// cache: prune conversions the new list dropped, prefetch the gif work the
-// kept list still lacks, and show the assets.
-const applyResolved = (
-  model: HomeModel,
-  assets: readonly Asset[],
-  url: string
-) => {
-  const urls = new Set(assets.map((asset) => asset.videoUrl));
-
-  const kept: HomeModel["conversions"] = Object.fromEntries(
-    Object.entries(model.conversions).filter(([videoUrl]) => urls.has(videoUrl))
-  );
-
-  const converts = assets.flatMap((asset) =>
-    needsConversion(model, asset, kept)
-      ? [
-          ConvertGif.make({
-            downloadHref: asset.downloadHref,
-            videoUrl: asset.videoUrl,
-          }),
-        ]
-      : []
-  );
-
-  const loading = { ...kept };
-
-  for (const asset of assets) {
-    if (needsConversion(model, asset, loading)) {
-      loading[asset.videoUrl] = GifConversion.Loading();
-    }
-  }
-
-  const fields = {
-    assets: [...assets],
-    conversions: loading,
-    error: "",
-    fetch: HomeFetch.Ready({ url }),
-    notice: "",
-  } satisfies UiStruct.EvolveFields<HomeModel>;
-
-  return { commands: converts, fields };
-};
+// One place answers a resolved list, whether it came from the network or
+// the cache, and shows the assets.
+const applyResolved = (assets: readonly Asset[], url: string) => ({
+  assets: [...assets],
+  error: "",
+  fetch: HomeFetch.Ready({ url }),
+});
 
 const statusText = (model: HomeModel): string => {
-  if (model.notice !== "") {
-    return model.notice;
-  }
-
   if (model.fetch._tag === "Loading") {
     return "Fetching…";
   }
@@ -190,48 +112,14 @@ const homeView = HomeDef.view((h, model) => {
   };
 
   const downloadControl = (asset: Asset) => {
-    if (asset.gif !== "video") {
-      const suffix = asset.label === undefined ? "" : ` ${asset.label}`;
+    const suffix = asset.label === undefined ? "" : ` ${asset.label}`;
 
-      return h.a
-        .attr("href", asset.downloadHref)
-        .class(
-          "text-left text-sm text-white/85 underline decoration-white/30 underline-offset-4"
-        )
-        .children(`Download${suffix}`);
-    }
-
-    const conversion = conversionOf(model, asset.videoUrl);
-
-    const working =
-      conversion?._tag === "Loading" ||
-      model.pendingDownloads.includes(asset.videoUrl);
-
-    return h.button
-      .attr("type", "button")
-      .on("click", HomeMessage.ClickedDownloadGif({ videoUrl: asset.videoUrl }))
-      .disabled(working)
+    return h.a
+      .attr("href", asset.downloadHref)
       .class(
-        "bg-white px-4 py-2 text-sm font-medium text-black disabled:opacity-50"
+        "text-left text-sm text-white/85 underline decoration-white/30 underline-offset-4"
       )
-      .children(working ? "Making GIF…" : "Download GIF");
-  };
-
-  const copyControl = (asset: Asset) => {
-    if (asset.gif === undefined || !model.capabilities.clipboard) {
-      return null;
-    }
-
-    const copying = model.copying.includes(asset.videoUrl);
-
-    return h.button
-      .attr("type", "button")
-      .on("click", HomeMessage.ClickedCopyGif({ videoUrl: asset.videoUrl }))
-      .disabled(copying)
-      .class(
-        "border border-white/15 px-4 py-2 text-sm text-white/85 disabled:opacity-50"
-      )
-      .children(copying ? "Copying…" : "Copy GIF");
+      .children(`Download${suffix}`);
   };
 
   const assetView = (asset: Asset) => {
@@ -255,7 +143,7 @@ const homeView = HomeDef.view((h, model) => {
         previewView(asset),
         h.div
           .class("flex flex-row flex-wrap gap-3")
-          .children(downloadControl(asset), copyControl(asset))
+          .children(downloadControl(asset))
       );
   };
 
@@ -309,139 +197,12 @@ const homeView = HomeDef.view((h, model) => {
 const HomeNoDeps = HomeDef.make({
   init: () => ({
     assets: [],
-    // Sync DOM reads like the Foldkit init: no Command needed.
-    capabilities: { clipboard: canCopyGif(), worker: hasWorker() },
-    conversions: {},
-    copying: [],
     error: "",
     fetch: HomeFetch.Idle(),
-    notice: "",
-    pendingCopies: [],
-    pendingDownloads: [],
     url: "",
   }),
   update: {
     ChangedUrl: ($, { value }) => $.evolve({ url: value }),
-    ClickedCopyGif: ($, { videoUrl }) => {
-      const asset = $.model.assets.find((entry) => entry.videoUrl === videoUrl);
-
-      if (!asset || asset.gif === undefined) {
-        return $.model;
-      }
-
-      if ($.model.copying.includes(videoUrl)) {
-        return $.model;
-      }
-
-      // a video gif copies its converted bytes: convert first when they are
-      // not ready yet, then copy on success
-      const conversion = conversionOf($.model, videoUrl);
-
-      if (asset.gif === "video" && conversion?._tag !== "Success") {
-        const converting = conversion?._tag === "Loading";
-
-        const fields = {
-          conversions: converting
-            ? $.model.conversions
-            : {
-                ...$.model.conversions,
-                [videoUrl]: GifConversion.Loading(),
-              },
-          copying: withUrl($.model.copying, videoUrl),
-          pendingCopies: withUrl($.model.pendingCopies, videoUrl),
-        } satisfies UiStruct.EvolveFields<HomeModel>;
-
-        return converting
-          ? $.evolve(fields)
-          : $.evolve(fields).run(
-              ConvertGif.make({ downloadHref: asset.downloadHref, videoUrl })
-            );
-      }
-
-      return $.evolve({
-        copying: withUrl($.model.copying, videoUrl),
-      }).run(
-        CopyGif.make({
-          blob: conversion?._tag === "Success" ? conversion.data : undefined,
-          downloadHref: asset.downloadHref,
-          kind: asset.gif,
-          videoUrl,
-        })
-      );
-    },
-    ClickedDownloadGif: ($, { videoUrl }) => {
-      const asset = $.model.assets.find((entry) => entry.videoUrl === videoUrl);
-
-      if (!asset) {
-        return $.model;
-      }
-
-      const conversion = conversionOf($.model, videoUrl);
-
-      if (conversion?._tag === "Success") {
-        return $.run(
-          SaveGif.make({
-            blob: conversion.data,
-            filename: gifFilename($.model, videoUrl),
-            videoUrl,
-          })
-        );
-      }
-
-      if (conversion?._tag === "Loading") {
-        return $.evolve({
-          pendingDownloads: withUrl($.model.pendingDownloads, videoUrl),
-        });
-      }
-
-      return $.evolve({
-        conversions: {
-          ...$.model.conversions,
-          [videoUrl]: GifConversion.Loading(),
-        },
-        pendingDownloads: withUrl($.model.pendingDownloads, videoUrl),
-      }).run(ConvertGif.make({ downloadHref: asset.downloadHref, videoUrl }));
-    },
-    CompletedGoDownload: ($) => $.model,
-    CompletedSaveGif: ($) => $.model,
-    FailedConvertGif: ($, { videoUrl }) => {
-      const asset = $.model.assets.find((entry) => entry.videoUrl === videoUrl);
-
-      if ($.model.pendingDownloads.includes(videoUrl) && asset) {
-        return $.evolve({
-          conversions: {
-            ...$.model.conversions,
-            [videoUrl]: GifConversion.Failure({
-              error: "Conversion failed, getting the original instead.",
-            }),
-          },
-          // a copy queued behind the same conversion must not stay "Copying…"
-          copying: without($.model.copying, videoUrl),
-          notice: "Conversion failed, getting the original instead.",
-          pendingCopies: without($.model.pendingCopies, videoUrl),
-          pendingDownloads: without($.model.pendingDownloads, videoUrl),
-        }).run(GoDownload.make({ href: asset.downloadHref, videoUrl }));
-      }
-
-      return $.evolve({
-        conversions: {
-          ...$.model.conversions,
-          [videoUrl]: GifConversion.Failure({
-            error: "Conversion failed.",
-          }),
-        },
-        // clearing copying too: a failed conversion must not leave the
-        // Copy button stuck on "Copying…" forever
-        copying: without($.model.copying, videoUrl),
-        pendingCopies: without($.model.pendingCopies, videoUrl),
-      });
-    },
-    FailedCopyGif: ($, { videoUrl }) =>
-      $.evolve({
-        copying: without($.model.copying, videoUrl),
-        notice: "Copy failed — download the file instead.",
-        pendingCopies: without($.model.pendingCopies, videoUrl),
-      }),
     LoadedResolution: ($) => {
       const { resolution } = $.queries;
 
@@ -451,11 +212,7 @@ const HomeNoDeps = HomeDef.make({
             ? $.model.fetch.url
             : $.model.url.trim();
 
-        const applied = applyResolved($.model, resolution.value, url);
-
-        return applied.commands.length > 0
-          ? $.evolve(applied.fields).run(...applied.commands)
-          : $.evolve(applied.fields);
+        return $.evolve(applyResolved(resolution.value, url));
       }
 
       if (resolution._tag === "Failure") {
@@ -468,7 +225,6 @@ const HomeNoDeps = HomeDef.make({
           assets: [],
           error,
           fetch: HomeFetch.Failed({ message: error }),
-          notice: "",
         });
       }
 
@@ -482,7 +238,6 @@ const HomeNoDeps = HomeDef.make({
           assets: [],
           error: EMPTY_LINK,
           fetch: HomeFetch.Failed({ message: EMPTY_LINK }),
-          notice: "",
         });
       }
 
@@ -491,70 +246,10 @@ const HomeNoDeps = HomeDef.make({
       return $.evolve({
         error: "",
         fetch: HomeFetch.Loading({ url }),
-        notice: "",
       });
     },
-    SucceededConvertGif: ($, { blob, videoUrl }) => {
-      const asset = $.model.assets.find((entry) => entry.videoUrl === videoUrl);
-
-      if (!asset) {
-        return $.model;
-      }
-
-      const fields = {
-        conversions: {
-          ...$.model.conversions,
-          [videoUrl]: GifConversion.Success({ data: blob }),
-        },
-        pendingCopies: without($.model.pendingCopies, videoUrl),
-        pendingDownloads: without($.model.pendingDownloads, videoUrl),
-      } satisfies UiStruct.EvolveFields<HomeModel>;
-
-      const commands = [
-        ...($.model.pendingDownloads.includes(videoUrl)
-          ? [
-              SaveGif.make({
-                blob,
-                filename: gifFilename($.model, videoUrl),
-                videoUrl,
-              }),
-            ]
-          : []),
-        ...($.model.pendingCopies.includes(videoUrl)
-          ? [
-              CopyGif.make({
-                blob,
-                downloadHref: asset.downloadHref,
-                kind: asset.gif ?? "video",
-                videoUrl,
-              }),
-            ]
-          : []),
-      ];
-
-      return commands.length > 0
-        ? $.evolve(fields).run(...commands)
-        : $.evolve(fields);
-    },
-    SucceededCopyGif: ($, { mode, videoUrl }) =>
-      $.evolve({
-        copying: without($.model.copying, videoUrl),
-        notice:
-          mode === "gif"
-            ? "Copied — paste it anywhere to share the GIF."
-            : "Copied link — paste it anywhere to share the GIF.",
-        pendingCopies: without($.model.pendingCopies, videoUrl),
-      }),
   },
   view: homeView,
 });
 
-export const Home = HomeNoDeps.pipe(
-  Component.provide([
-    SearchResolve.layer,
-    ConvertGif.layer,
-    SaveGif.layer,
-    GoDownload.layer,
-    CopyGif.layer,
-  ])
-);
+export const Home = HomeNoDeps.pipe(Component.provide([SearchResolve.layer]));

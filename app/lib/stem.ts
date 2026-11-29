@@ -1,6 +1,6 @@
 // Module: Stem — the one rule for an asset's download name, client-safe.
-// The mp4 href and the converted gif are named from the same stem, so the rule
-// lives here instead of being rebuilt where each is produced.
+// The signed mp4 href is named from the stem, so the rule lives here instead
+// of being rebuilt where the href is produced.
 
 export interface StemAsset {
   readonly label?: string | undefined;

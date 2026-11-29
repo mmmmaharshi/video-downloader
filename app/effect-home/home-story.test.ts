@@ -3,25 +3,14 @@
 // Idle, Loading and Ready hold only the url, Failed only the message.
 // Resolve answers arrive through the resolution query: submit enables it,
 // and its onChange sends LoadedResolution.
-import { Component } from "@effect/ui";
 import { Story } from "@effect/ui/testing";
 import { Effect } from "effect";
 import { describe, expect, test } from "vitest";
 
 import { EMPTY_LINK } from "../lib/messages";
-import { ConvertGif, CopyGif, GoDownload, SaveGif } from "./commands";
 import { Home } from "./home";
 import { HomeFetch, HomeMessage } from "./home-schema";
 import type { HomeModel } from "./home-schema";
-
-const gifAsset: HomeModel["assets"][number] = {
-  downloadHref: "/api/download?url=xgif",
-  gif: "video",
-  platform: "twitter",
-  shortcode: "1",
-  sourceUrl: "https://x.com/u/status/1",
-  videoUrl: "https://x/1.mp4",
-};
 
 const asset: HomeModel["assets"][number] = {
   downloadHref: "/api/download?url=x",
@@ -35,14 +24,8 @@ const asset: HomeModel["assets"][number] = {
 
 const base: HomeModel = {
   assets: [],
-  capabilities: { clipboard: false, worker: false },
-  conversions: {},
-  copying: [],
   error: "",
   fetch: HomeFetch.Idle(),
-  notice: "",
-  pendingCopies: [],
-  pendingDownloads: [],
   url: "",
 };
 
@@ -63,9 +46,6 @@ describe("effect-home", () => {
     expect(Story.start(Home, {}).model.url).toBe("");
     expect(Story.start(Home, {}).model.assets).toEqual([]);
     expect(Story.start(Home, {}).model.error).toBe("");
-    expect(Story.start(Home, {}).model.notice).toBe("");
-    expect(Story.start(Home, {}).model.pendingCopies).toEqual([]);
-    expect(Story.start(Home, {}).model.pendingDownloads).toEqual([]);
   });
 
   test("typing stores the url without fetching", () =>
@@ -139,202 +119,6 @@ describe("effect-home", () => {
       );
       expect(s.model.error).toBe("Post not found.");
       expect(s.model.assets).toEqual([]);
-    }));
-
-  test("resolve prefetches the conversion for an X gif", () =>
-    story((s) => {
-      const blob = new Blob(["gif"], { type: "image/gif" });
-
-      s.given({
-        ...base,
-        capabilities: { clipboard: false, worker: true },
-        fetch: HomeFetch.Loading({ url: "https://x.com/u/status/1" }),
-      })
-        .loaded("resolution", [gifAsset])
-        .expectExact(
-          ConvertGif.make({
-            downloadHref: "/api/download?url=xgif",
-            videoUrl: "https://x/1.mp4",
-          })
-        )
-        .resolve(
-          ConvertGif,
-          HomeMessage.SucceededConvertGif({ blob, videoUrl: "https://x/1.mp4" })
-        );
-
-      expect(s.model.conversions["https://x/1.mp4"]?._tag).toBe("Success");
-    }));
-
-  test("resolve skips prefetch without a worker", () =>
-    story((s) => {
-      s.given({
-        ...base,
-        fetch: HomeFetch.Loading({ url: "https://x.com/u/status/1" }),
-      })
-        .loaded("resolution", [gifAsset])
-        .expectNone();
-
-      expect(s.model.conversions).toEqual({});
-    }));
-
-  test("download click converts, then saves the gif on success", () =>
-    story((s) => {
-      const blob = new Blob(["gif"], { type: "image/gif" });
-
-      s.given({
-        ...base,
-        assets: [gifAsset],
-        capabilities: { clipboard: false, worker: true },
-        fetch: HomeFetch.Ready({ url: "https://x.com/u/status/1" }),
-      })
-        .send(HomeMessage.ClickedDownloadGif({ videoUrl: "https://x/1.mp4" }))
-        .expectExact(
-          ConvertGif.make({
-            downloadHref: "/api/download?url=xgif",
-            videoUrl: "https://x/1.mp4",
-          })
-        )
-        .resolve(
-          ConvertGif,
-          HomeMessage.SucceededConvertGif({ blob, videoUrl: "https://x/1.mp4" })
-        )
-        .expectExact(
-          SaveGif.make({
-            blob,
-            filename: "twitter-1.gif",
-            videoUrl: "https://x/1.mp4",
-          })
-        )
-        // SaveGif is silent, so it resolves with Component.noop.
-        .resolve(SaveGif, Component.noop);
-
-      expect(s.model.conversions["https://x/1.mp4"]?._tag).toBe("Success");
-      expect(s.model.pendingDownloads).toEqual([]);
-    }));
-
-  test("a failed conversion downloads the original instead", () =>
-    story((s) => {
-      s.given({
-        ...base,
-        assets: [gifAsset],
-        capabilities: { clipboard: false, worker: true },
-        fetch: HomeFetch.Ready({ url: "https://x.com/u/status/1" }),
-      })
-        .send(HomeMessage.ClickedDownloadGif({ videoUrl: "https://x/1.mp4" }))
-        .expectExact(
-          ConvertGif.make({
-            downloadHref: "/api/download?url=xgif",
-            videoUrl: "https://x/1.mp4",
-          })
-        )
-        .resolve(
-          ConvertGif,
-          HomeMessage.FailedConvertGif({ videoUrl: "https://x/1.mp4" })
-        )
-        .expectExact(
-          GoDownload.make({
-            href: "/api/download?url=xgif",
-            videoUrl: "https://x/1.mp4",
-          })
-        )
-        // GoDownload is silent, so it resolves with Component.noop.
-        .resolve(GoDownload, Component.noop);
-
-      expect(s.model.notice).toBe(
-        "Conversion failed, getting the original instead."
-      );
-    }));
-
-  test("copy click converts first, then copies the gif", () =>
-    story((s) => {
-      const blob = new Blob(["gif"], { type: "image/gif" });
-
-      s.given({
-        ...base,
-        assets: [gifAsset],
-        capabilities: { clipboard: true, worker: true },
-        fetch: HomeFetch.Ready({ url: "https://x.com/u/status/1" }),
-      })
-        .send(HomeMessage.ClickedCopyGif({ videoUrl: "https://x/1.mp4" }))
-        .expectExact(
-          ConvertGif.make({
-            downloadHref: "/api/download?url=xgif",
-            videoUrl: "https://x/1.mp4",
-          })
-        )
-        .resolve(
-          ConvertGif,
-          HomeMessage.SucceededConvertGif({ blob, videoUrl: "https://x/1.mp4" })
-        )
-        .expectExact(
-          CopyGif.make({
-            blob,
-            downloadHref: "/api/download?url=xgif",
-            kind: "video",
-            videoUrl: "https://x/1.mp4",
-          })
-        )
-        .resolve(
-          CopyGif,
-          HomeMessage.SucceededCopyGif({
-            mode: "gif",
-            videoUrl: "https://x/1.mp4",
-          })
-        );
-
-      expect(s.model.pendingCopies).toEqual([]);
-      expect(s.model.notice).toBe(
-        "Copied — paste it anywhere to share the GIF."
-      );
-    }));
-
-  test("a failed conversion releases the copy button", () =>
-    story((s) => {
-      s.given({
-        ...base,
-        assets: [gifAsset],
-        capabilities: { clipboard: true, worker: true },
-        copying: ["https://x/1.mp4"],
-        fetch: HomeFetch.Ready({ url: "https://x.com/u/status/1" }),
-        pendingCopies: ["https://x/1.mp4"],
-      })
-        .send(HomeMessage.FailedConvertGif({ videoUrl: "https://x/1.mp4" }))
-        .expectNone();
-
-      expect(s.model.copying).toEqual([]);
-      expect(s.model.pendingCopies).toEqual([]);
-      expect(s.model.conversions["https://x/1.mp4"]?._tag).toBe("Failure");
-    }));
-
-  test("a finished copy reports what the clipboard took", () =>
-    story((s) => {
-      s.given({ ...base, copying: ["https://x/1.mp4"] })
-        .send(
-          HomeMessage.SucceededCopyGif({
-            mode: "gif",
-            videoUrl: "https://x/1.mp4",
-          })
-        )
-        .expectNone();
-
-      expect(s.model.copying).toEqual([]);
-      expect(s.model.notice).toBe(
-        "Copied — paste it anywhere to share the GIF."
-      );
-    }));
-
-  test("a conversion for a dropped list is ignored", () =>
-    story((s) => {
-      s.given(base)
-        .send(
-          HomeMessage.SucceededConvertGif({
-            blob: new Blob(["gif"], { type: "image/gif" }),
-            videoUrl: "https://x/gone.mp4",
-          })
-        )
-        .expectNone();
-
-      expect(s.model.conversions).toEqual({});
     }));
 
   test("a cached success applies without fetching", () =>

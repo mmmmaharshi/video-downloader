@@ -1,7 +1,7 @@
-// Whole-app Play for the Effect UI home: one test driving the real Home with
-// its real layers end to end. The environment seam is stubbed: fetch answers
-// /api/resolve with one canned youtube asset. Downloads are plain links, so
-// no navigation, clipboard, or DOM download runs.
+// Whole-app Play for the Effect UI home: the real Home with its real layers,
+// end to end. The environment seam is stubbed: fetch answers /api/resolve with
+// one canned asset. Downloads are plain links, so no navigation or DOM
+// download runs.
 import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
 import { Locator, TestHost } from "@effect/ui/testing";
 import { Effect } from "effect";
@@ -11,17 +11,19 @@ import { API_RESOLVE } from "../lib/routes";
 import { Home } from "./home";
 import type { HomeModel } from "./home-schema";
 
-const canned = {
+type Asset = HomeModel["assets"][number];
+
+const canned: Asset = {
   downloadHref: "/api/download?url=x",
   label: "720p",
-  platform: "youtube" as const,
+  platform: "youtube",
   shortcode: "dQw4w9WgXcQ",
   sourceUrl: "https://youtu.be/dQw4w9WgXcQ",
   thumbnail: "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
   videoUrl: "https://x/720.mp4",
 };
 
-const gifFile: HomeModel["assets"][number] = {
+const gifFile: Asset = {
   downloadHref: "/api/download?url=gif",
   gif: "file",
   platform: "twitter",
@@ -30,7 +32,22 @@ const gifFile: HomeModel["assets"][number] = {
   videoUrl: "https://pbs.twimg.com/tweet_video/abc.gif",
 };
 
-const stubResolve = (assets: readonly HomeModel["assets"][number][]): void => {
+const gifVideo: Asset = {
+  downloadHref: "/api/download?url=gif-video",
+  gif: "video",
+  platform: "twitter",
+  shortcode: "456",
+  sourceUrl: "https://x.com/u/status/456",
+  videoUrl: "https://video.twimg.com/tweet_video/abc.mp4",
+};
+
+const COPY_STEPS = [
+  "Press and hold the GIF, then tap Copy. On a computer, right-click it and choose Copy image.",
+  "Paste it into a chat.",
+  "Send it, then tap it in the chat to save it as a sticker.",
+] as const;
+
+const stubResolve = (assets: readonly Asset[]): void => {
   vi.stubGlobal("fetch", (input: string | URL | Request) => {
     const url = input instanceof Request ? input.url : String(input);
 
@@ -42,14 +59,11 @@ const stubResolve = (assets: readonly HomeModel["assets"][number][]): void => {
   });
 };
 
-const openHome = () =>
+const openHome = (url: string) =>
   Effect.gen(function* openFlow() {
     const play = yield* HtmlPlay.make(Home, {});
 
-    yield* play.type(
-      HtmlLocator.label("Video link"),
-      "https://example.com/post"
-    );
+    yield* play.type(HtmlLocator.label("Video link"), url);
     yield* play.click(HtmlLocator.role("button", { name: "Fetch" }));
 
     return play;
@@ -63,32 +77,48 @@ test("home fetches, renders, and links the download", () =>
   Effect.gen(function* playFlow() {
     stubResolve([canned]);
 
-    const play = yield* openHome();
+    const play = yield* openHome(canned.sourceUrl);
 
-    // The row renders from the real resolve answer, with a plain link.
     yield* play.expect(Locator.text("dQw4w9WgXcQ")).toExist();
     yield* play
       .expect(HtmlLocator.role("link", { name: "Download 720p" }))
-      .toExist();
-    yield* play.expect(Locator.text("Press and hold the GIF")).toBeAbsent();
+      .toHaveAttribute("href", canned.downloadHref);
 
     expect(play.root.pending()).toEqual([]);
   }).pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise));
 
-test("a GIF file shows the native copy steps", () =>
+test("a GIF file shows the three native copy steps", () =>
   Effect.gen(function* gifFlow() {
     stubResolve([gifFile]);
 
-    const play = yield* openHome();
+    const play = yield* openHome(gifFile.sourceUrl);
 
     yield* play
       .expect(HtmlLocator.role("img", { name: "GIF preview" }))
-      .toExist();
-    yield* play.expect(Locator.text("Press and hold the GIF")).toExist();
-    yield* play.expect(Locator.text("save it as a sticker")).toExist();
+      .toHaveAttribute("src", gifFile.videoUrl);
     yield* play
       .expect(HtmlLocator.role("link", { name: "Download" }))
-      .toExist();
+      .toHaveAttribute("href", gifFile.downloadHref);
+
+    yield* play.expect(Locator.text(COPY_STEPS[0], { exact: true })).toExist();
+    yield* play.expect(Locator.text(COPY_STEPS[1], { exact: true })).toExist();
+    yield* play.expect(Locator.text(COPY_STEPS[2], { exact: true })).toExist();
+
+    expect(play.root.pending()).toEqual([]);
+  }).pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise));
+
+test("an animated-gif video keeps the link without copy steps", () =>
+  Effect.gen(function* gifVideoFlow() {
+    stubResolve([gifVideo]);
+
+    const play = yield* openHome(gifVideo.sourceUrl);
+
+    yield* play
+      .expect(HtmlLocator.role("link", { name: "Download" }))
+      .toHaveAttribute("href", gifVideo.downloadHref);
+    yield* play
+      .expect(Locator.text(COPY_STEPS[0], { exact: true }))
+      .toBeAbsent();
 
     expect(play.root.pending()).toEqual([]);
   }).pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise));

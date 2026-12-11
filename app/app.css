@@ -17,6 +17,11 @@
   --bs-border-color-translucent: rgb(255 255 255 / 10%);
 }
 
+/* A card is a surface above the canvas, never a shadow. */
+.card {
+  --bs-card-bg: #111;
+}
+
 /* Controls are labels too: 500, not the body weight. */
 .btn {
   --bs-btn-font-weight: 500;

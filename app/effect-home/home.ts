@@ -221,15 +221,23 @@ const homeView = HomeDef.view((h, model) => {
       .join(" · ");
 
     return h.li.children(
-      h.h2.class("h5 fw-medium mb-1").children(heading),
-      h.p.class(`small ${MUTED_CLASS} mb-2`).children(detail),
-      previewView(asset),
       h.div
-        .class("d-flex flex-wrap align-items-center gap-2")
+        .class("card h-100")
         .children(
-          downloadControl(asset),
-          gifDownloadControl(asset),
-          convertControl(asset)
+          h.div
+            .class("card-body")
+            .children(
+              h.h2.class("card-title h5 fw-medium mb-1").children(heading),
+              h.p.class(`card-text small ${MUTED_CLASS} mb-2`).children(detail),
+              previewView(asset),
+              h.div
+                .class("d-flex flex-wrap align-items-center gap-2")
+                .children(
+                  downloadControl(asset),
+                  gifDownloadControl(asset),
+                  convertControl(asset)
+                )
+            )
         )
     );
   };
@@ -276,7 +284,7 @@ const homeView = HomeDef.view((h, model) => {
             .children(statusText(model)),
           model.fetch._tag === "Ready" &&
             h.ul
-              .class("list-unstyled d-flex flex-column gap-5 mb-0")
+              .class("list-unstyled d-flex flex-column gap-4 mb-0")
               .children(
                 model.assets.map((asset, index) => assetView(asset, index))
               ),

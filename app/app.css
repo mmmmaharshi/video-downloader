@@ -12,12 +12,11 @@
   --bs-body-color: #fff;
   --bs-emphasis-color: #fff;
   --bs-secondary-color: rgb(255 255 255 / 56%);
-  --bs-tertiary-color: rgb(255 255 255 / 36%);
   --bs-border-color: rgb(255 255 255 / 10%);
   --bs-border-color-translucent: rgb(255 255 255 / 10%);
-  --bs-card-border-color: rgb(255 255 255 / 10%);
 }
 
-.card {
-  --bs-card-bg: #111;
+/* Controls are labels too: 500, not the body weight. */
+.btn {
+  --bs-btn-font-weight: 500;
 }

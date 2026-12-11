@@ -73,9 +73,9 @@ const statusText = (model: HomeModel): string => {
 
 const MEDIA_CLASS = "img-fluid rounded mb-3";
 
-const DOWNLOAD_CLASS = "btn btn-outline-light btn-sm";
+const DOWNLOAD_CLASS = "btn btn-outline-light";
 
-const SECONDARY_CLASS = "btn btn-outline-secondary btn-sm";
+const SECONDARY_CLASS = "btn btn-outline-secondary";
 
 const MUTED_CLASS = "text-body-secondary";
 
@@ -215,32 +215,22 @@ const homeView = HomeDef.view((h, model) => {
       .filter((part) => part !== undefined)
       .join(" · ");
 
-    return h.li
-      .class("col-12")
-      .children(
-        h.div
-          .class("card h-100")
-          .children(
-            h.div
-              .class("card-body")
-              .children(
-                h.h2.class("card-title h5").children(heading),
-                h.p.class(`card-text small ${MUTED_CLASS}`).children(detail),
-                previewView(asset),
-                h.div
-                  .class("d-flex flex-wrap align-items-center gap-2")
-                  .children(
-                    downloadControl(asset),
-                    gifDownloadControl(asset),
-                    convertControl(asset)
-                  )
-              )
-          )
-      );
+    return h.li.children(
+      h.h2.class("h5 fw-medium mb-1").children(heading),
+      h.p.class(`small ${MUTED_CLASS} mb-2`).children(detail),
+      previewView(asset),
+      h.div
+        .class("d-flex flex-wrap align-items-center gap-2")
+        .children(
+          downloadControl(asset),
+          gifDownloadControl(asset),
+          convertControl(asset)
+        )
+    );
   };
 
   return h.div.class("min-vh-100 bg-body").children(
-    h.main.class("container py-5").children(
+    h.main.class("container px-4 py-5").children(
       h.div.class("row justify-content-center").children(
         h.div.class("col-12 col-lg-8").children(
           h.h1.class("mb-4").children("Video downloader"),
@@ -261,21 +251,27 @@ const homeView = HomeDef.view((h, model) => {
                   .on("input", ({ value }) => HomeMessage.ChangedUrl({ value }))
                   .class("form-control")
               ),
-              h.div.class("col-12 col-sm-auto").children(
-                h.button
-                  .attr("type", "submit")
-                  .disabled(loading)
-                  .class("btn btn-primary w-100")
-                  .children(loading ? "Fetching…" : "Fetch")
-              )
+              h.div
+                .class("col-12 col-sm-auto")
+                .children(
+                  h.button
+                    .attr("type", "submit")
+                    .disabled(loading)
+                    .class("btn btn-primary w-100")
+                    .children("Fetch")
+                )
             ),
           h.p
             .attr("role", "status")
-            .class(`${MUTED_CLASS} mt-3 mb-4`)
+            .class(
+              model.fetch._tag === "Failed"
+                ? "text-danger-emphasis mt-3 mb-4"
+                : `${MUTED_CLASS} mt-3 mb-4`
+            )
             .children(statusText(model)),
           model.fetch._tag === "Ready" &&
             h.ul
-              .class("list-unstyled row g-4 mb-0")
+              .class("list-unstyled d-flex flex-column gap-5 mb-0")
               .children(model.assets.map((asset) => assetView(asset))),
           model.notice !== "" &&
             h.div

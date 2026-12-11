@@ -8,8 +8,9 @@ import { Effect } from "effect";
 import { describe, expect, test } from "vitest";
 
 import { EMPTY_LINK } from "../lib/messages";
+import { ConvertGif } from "./commands";
 import { Home } from "./home";
-import { HomeFetch, HomeMessage } from "./home-schema";
+import { GifConversion, HomeFetch, HomeMessage } from "./home-schema";
 import type { HomeModel } from "./home-schema";
 
 const asset: HomeModel["assets"][number] = {
@@ -22,10 +23,21 @@ const asset: HomeModel["assets"][number] = {
   videoUrl: "https://x/720.mp4",
 };
 
+const videoGif: HomeModel["assets"][number] = {
+  downloadHref: "/api/download?url=gif-video",
+  gif: "video",
+  platform: "twitter",
+  shortcode: "456",
+  sourceUrl: "https://x.com/u/status/456",
+  videoUrl: "https://video.twimg.com/tweet_video/abc.mp4",
+};
+
 const base: HomeModel = {
   assets: [],
+  conversions: {},
   error: "",
   fetch: HomeFetch.Idle(),
+  notice: "",
   url: "",
 };
 
@@ -138,6 +150,64 @@ describe("effect-home", () => {
         HomeFetch.Ready({ url: "https://youtu.be/x" })
       );
       expect(s.model.assets.map((entry) => entry.label)).toEqual(["720p"]);
+    }));
+
+  test("a video gif converts on click and stores the gif url", () =>
+    story((s) => {
+      s.given({
+        ...base,
+        assets: [videoGif],
+        fetch: HomeFetch.Ready({ url: videoGif.sourceUrl }),
+      })
+        .send(HomeMessage.ClickedConvertGif({ videoUrl: videoGif.videoUrl }))
+        .expectExact(
+          ConvertGif.make({
+            downloadHref: videoGif.downloadHref,
+            videoUrl: videoGif.videoUrl,
+          })
+        );
+
+      expect(s.model.conversions[videoGif.videoUrl]).toEqual(
+        GifConversion.Converting()
+      );
+
+      s.resolve(
+        ConvertGif,
+        HomeMessage.SucceededConvertGif({
+          gifUrl: "blob:gif",
+          videoUrl: videoGif.videoUrl,
+        })
+      );
+
+      expect(s.model.conversions[videoGif.videoUrl]).toEqual(
+        GifConversion.Ready({ url: "blob:gif" })
+      );
+    }));
+
+  test("a conversion failure reports why", () =>
+    story((s) => {
+      const message = "This browser cannot play the video.";
+
+      s.given({
+        ...base,
+        assets: [videoGif],
+        conversions: {
+          [videoGif.videoUrl]: GifConversion.Converting(),
+        },
+        fetch: HomeFetch.Ready({ url: videoGif.sourceUrl }),
+      })
+        .send(
+          HomeMessage.FailedConvertGif({
+            message,
+            videoUrl: videoGif.videoUrl,
+          })
+        )
+        .expectNone();
+
+      expect(s.model.conversions[videoGif.videoUrl]).toEqual(
+        GifConversion.Failure({ message })
+      );
+      expect(s.model.notice).toBe(`Could not make a GIF: ${message}`);
     }));
 
   test("a different link fetches at new args", () =>

@@ -7,7 +7,9 @@ import { Cause, Option } from "effect";
 
 import { containerOf, isManifestContainer } from "../lib/container";
 import { EMPTY_LINK } from "../lib/messages";
+import { ConvertGif } from "./commands";
 import {
+  GifConversion,
   HomeEvents,
   HomeFetch,
   HomeMessage,
@@ -62,6 +64,17 @@ const statusText = (model: HomeModel): string => {
 // on tall screens while shrinking portrait videos into the visible column.
 const MEDIA_CLASS = "block max-h-[60vh] w-full object-contain";
 
+const CONTROL_CLASS =
+  "border border-white/15 px-3 py-1 text-sm text-white/85 disabled:opacity-50";
+
+const LINK_CLASS =
+  "text-left text-sm text-white/85 underline decoration-white/30 underline-offset-4";
+
+const MUTED_CLASS = "text-left text-sm text-white/55";
+
+const gifFilename = (asset: Asset): string =>
+  `${asset.platform}-${asset.shortcode}.gif`;
+
 // The browser owns the copy: it puts the image on the clipboard, and the chat
 // app turns the paste into a sticker. Nothing here suppresses the native menu.
 const GIF_COPY_STEPS = [
@@ -90,6 +103,18 @@ const homeView = HomeDef.view((h, model) => {
     }
 
     if (asset.gif === "video") {
+      const conversion = model.conversions[asset.videoUrl];
+
+      if (conversion?._tag === "Ready") {
+        return [
+          h.img
+            .attr("src", conversion.url)
+            .attr("alt", "GIF preview")
+            .class(MEDIA_CLASS),
+          gifCopyHint(),
+        ];
+      }
+
       return h.video
         .attr("src", asset.videoUrl)
         .attr("autoplay", "")
@@ -111,7 +136,7 @@ const homeView = HomeDef.view((h, model) => {
     // playlist is playable when the proxy names it a manifest.
     if (isManifestContainer(containerOf(asset.videoUrl))) {
       return h.p
-        .class("text-left text-sm text-white/55")
+        .class(MUTED_CLASS)
         .children(
           "This post serves a streaming playlist, which the player cannot preview. Download it to get the file."
         );
@@ -132,10 +157,48 @@ const homeView = HomeDef.view((h, model) => {
 
     return h.a
       .attr("href", asset.downloadHref)
-      .class(
-        "text-left text-sm text-white/85 underline decoration-white/30 underline-offset-4"
-      )
+      .class(LINK_CLASS)
       .children(`Download${suffix}`);
+  };
+
+  const gifDownloadControl = (asset: Asset) => {
+    const conversion = model.conversions[asset.videoUrl];
+
+    if (conversion?._tag !== "Ready") {
+      return null;
+    }
+
+    return h.a
+      .attr("href", conversion.url)
+      .attr("download", gifFilename(asset))
+      .class(LINK_CLASS)
+      .children("Download GIF");
+  };
+
+  const convertControl = (asset: Asset) => {
+    if (asset.gif !== "video") {
+      return null;
+    }
+
+    const conversion = model.conversions[asset.videoUrl];
+
+    if (conversion?._tag === "Ready") {
+      return null;
+    }
+
+    if (conversion?._tag === "Converting") {
+      return h.button
+        .attr("type", "button")
+        .disabled(true)
+        .class(CONTROL_CLASS)
+        .children("Making GIF…");
+    }
+
+    return h.button
+      .attr("type", "button")
+      .on("click", HomeMessage.ClickedConvertGif({ videoUrl: asset.videoUrl }))
+      .class(CONTROL_CLASS)
+      .children("Make GIF");
   };
 
   const assetView = (asset: Asset) => {
@@ -158,8 +221,12 @@ const homeView = HomeDef.view((h, model) => {
           ),
         previewView(asset),
         h.div
-          .class("flex flex-row flex-wrap gap-3")
-          .children(downloadControl(asset))
+          .class("flex flex-row flex-wrap items-center gap-3")
+          .children(
+            downloadControl(asset),
+            gifDownloadControl(asset),
+            convertControl(asset)
+          )
       );
   };
 
@@ -200,12 +267,14 @@ const homeView = HomeDef.view((h, model) => {
         ),
         h.p
           .attr("role", "status")
-          .class("text-left text-sm text-white/55")
+          .class(MUTED_CLASS)
           .children(statusText(model)),
         model.fetch._tag === "Ready" &&
           h.ul
             .class("flex list-none flex-col gap-5 p-0")
-            .children(model.assets.map((asset) => assetView(asset)))
+            .children(model.assets.map((asset) => assetView(asset))),
+        model.notice !== "" &&
+          h.p.attr("role", "alert").class(MUTED_CLASS).children(model.notice)
       )
   );
 });
@@ -213,12 +282,38 @@ const homeView = HomeDef.view((h, model) => {
 const HomeNoDeps = HomeDef.make({
   init: () => ({
     assets: [],
+    conversions: {},
     error: "",
     fetch: HomeFetch.Idle(),
+    notice: "",
     url: "",
   }),
   update: {
     ChangedUrl: ($, { value }) => $.evolve({ url: value }),
+    ClickedConvertGif: ($, { videoUrl }) => {
+      const asset = $.model.assets.find((entry) => entry.videoUrl === videoUrl);
+      const conversion = $.model.conversions[videoUrl];
+
+      if (asset === undefined || conversion?._tag === "Converting") {
+        return $.model;
+      }
+
+      return $.evolve({
+        conversions: {
+          ...$.model.conversions,
+          [videoUrl]: GifConversion.Converting(),
+        },
+        notice: "",
+      }).run(ConvertGif.make({ downloadHref: asset.downloadHref, videoUrl }));
+    },
+    FailedConvertGif: ($, { message, videoUrl }) =>
+      $.evolve({
+        conversions: {
+          ...$.model.conversions,
+          [videoUrl]: GifConversion.Failure({ message }),
+        },
+        notice: `Could not make a GIF: ${message}`,
+      }),
     LoadedResolution: ($) => {
       const { resolution } = $.queries;
 
@@ -264,8 +359,17 @@ const HomeNoDeps = HomeDef.make({
         fetch: HomeFetch.Loading({ url }),
       });
     },
+    SucceededConvertGif: ($, { gifUrl, videoUrl }) =>
+      $.evolve({
+        conversions: {
+          ...$.model.conversions,
+          [videoUrl]: GifConversion.Ready({ url: gifUrl }),
+        },
+      }),
   },
   view: homeView,
 });
 
-export const Home = HomeNoDeps.pipe(Component.provide([SearchResolve.layer]));
+export const Home = HomeNoDeps.pipe(
+  Component.provide([ConvertGif.layer, SearchResolve.layer])
+);

@@ -124,28 +124,15 @@ const homeView = HomeDef.view((h, model) => {
         ];
       }
 
-      if (conversion?._tag === "Converting") {
-        // Reserve the square the finished GIF will occupy, plus the steps
-        // below it, so the card does not jump when the encode lands.
-        return [
-          h.div
-            .attr("aria-hidden", "true")
-            .class("ratio ratio-1x1 bg-body-secondary rounded"),
-          gifCopyHint(true),
-        ];
-      }
-
-      const video = h.video
-        .attr("src", asset.videoUrl)
-        .attr("autoplay", "")
-        .attr("loop", "")
-        .attr("muted", "")
-        .attr("playsinline", "")
-        .class(MEDIA_CLASS);
-
-      return asset.thumbnail === undefined
-        ? video
-        : video.attr("poster", asset.thumbnail);
+      // Converting or failed: hold the square and the steps, never the
+      // original video frame. The card cannot shift and the preview is always
+      // the GIF or the space where it will be.
+      return [
+        h.div
+          .attr("aria-hidden", "true")
+          .class("ratio ratio-1x1 bg-body-secondary rounded"),
+        gifCopyHint(true),
+      ];
     }
 
     // YouTube mp4s are huge and gated: the thumbnail previews, the file downloads.

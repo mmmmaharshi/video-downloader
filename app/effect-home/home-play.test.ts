@@ -110,7 +110,7 @@ test("a GIF file shows the three native copy steps", () =>
     expect(play.root.pending()).toEqual([]);
   }).pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise));
 
-test("an animated-gif video keeps the link without copy steps", () =>
+test("an animated-gif video holds the GIF slot", () =>
   Effect.gen(function* gifVideoFlow() {
     stubResolve([gifVideo]);
 
@@ -120,8 +120,18 @@ test("an animated-gif video keeps the link without copy steps", () =>
       .expect(HtmlLocator.role("link", { name: "Download" }))
       .toHaveAttribute("href", gifVideo.downloadHref);
     yield* play
-      .expect(Locator.text(COPY_STEPS[0], { exact: true }))
-      .toBeAbsent();
+      .expect(
+        Locator.attr("class", "ratio ratio-1x1 bg-body-secondary rounded")
+      )
+      .toExist();
+    yield* play
+      .expect(
+        Locator.attr(
+          "class",
+          "small text-body-secondary mt-2 mb-0 ps-3 invisible"
+        )
+      )
+      .toExist();
 
     expect(play.root.pending()).toEqual([]);
   }).pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise));

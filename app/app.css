@@ -1,4 +1,9 @@
 @import "bootstrap/dist/css/bootstrap.min.css";
+@import "goeist/sans.css";
+
+:root {
+  --bs-body-font-family: "Goeist", ui-sans-serif, system-ui, sans-serif;
+}
 
 /* Scandinavian dark tokens: neutral near-black canvas, alpha-white ink, one
    accent. Channel spread stays at zero; hierarchy comes from opacity. */

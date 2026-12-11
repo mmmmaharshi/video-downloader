@@ -19,7 +19,8 @@
     "@typeonce/effect-machine": "0.47.1",
     "bootstrap": "5.3.9",
     "effect": "4.1.4",
-    "gifenc": "^1.0.3"
+    "gifenc": "^1.0.3",
+    "goeist": "^0.1.0"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.0.0-rc.0",

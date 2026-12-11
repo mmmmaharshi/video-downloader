@@ -234,7 +234,7 @@ const homeView = HomeDef.view((h, model) => {
     );
   };
 
-  return h.div.class("min-vh-100 bg-body").children(
+  return h.div.class("min-vh-100").children(
     h.main.class("container px-4 py-5").children(
       h.div.class("row justify-content-center").children(
         h.div.class("col-12 col-lg-8").children(

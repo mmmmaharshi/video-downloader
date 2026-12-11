@@ -9,6 +9,7 @@
    accent. Channel spread stays at zero; hierarchy comes from opacity. */
 [data-bs-theme="dark"] {
   --bs-body-bg: #0a0a0a;
+  --bs-body-bg-rgb: 10, 10, 10;
   --bs-body-color: #fff;
   --bs-emphasis-color: #fff;
   --bs-secondary-color: rgb(255 255 255 / 56%);

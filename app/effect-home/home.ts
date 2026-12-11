@@ -71,14 +71,15 @@ const statusText = (model: HomeModel): string => {
   return "Paste a public video link. Fetch it, then download the file.";
 };
 
-const MEDIA_CLASS = "img-fluid object-fit-contain";
+const MEDIA_CLASS = "img-fluid rounded mb-3";
 
-const CONTROL_CLASS = "btn btn-outline-light btn-sm";
+const DOWNLOAD_CLASS = "btn btn-primary btn-sm";
 
-const LINK_CLASS =
-  "link-light link-underline-opacity-50 link-underline-opacity-100-hover small";
+const SECONDARY_CLASS = "btn btn-outline-primary btn-sm";
 
-const MUTED_CLASS = "small text-body-secondary";
+const CONTROL_CLASS = "btn btn-outline-secondary btn-sm";
+
+const MUTED_CLASS = "text-body-secondary";
 
 const gifFilename = (asset: Asset): string =>
   `${asset.platform}-${asset.shortcode}.gif`;
@@ -165,7 +166,7 @@ const homeView = HomeDef.view((h, model) => {
 
     return h.a
       .attr("href", asset.downloadHref)
-      .class(LINK_CLASS)
+      .class(DOWNLOAD_CLASS)
       .children(`Download${suffix}`);
   };
 
@@ -179,7 +180,7 @@ const homeView = HomeDef.view((h, model) => {
     return h.a
       .attr("href", conversion.url)
       .attr("download", gifFilename(asset))
-      .class(LINK_CLASS)
+      .class(SECONDARY_CLASS)
       .children("Download GIF");
   };
 
@@ -217,67 +218,77 @@ const homeView = HomeDef.view((h, model) => {
       .join(" · ");
 
     return h.li
-      .class("border-top pt-4")
+      .class("col-12")
       .children(
         h.div
-          .class("d-flex flex-column gap-1")
+          .class("card h-100")
           .children(
-            h.p.class("fw-medium mb-0").children(heading),
-            h.p.class(`${MUTED_CLASS} mb-2`).children(detail)
-          ),
-        previewView(asset),
-        h.div
-          .class("d-flex flex-wrap align-items-center gap-2 mt-2")
-          .children(
-            downloadControl(asset),
-            gifDownloadControl(asset),
-            convertControl(asset)
+            h.div
+              .class("card-body")
+              .children(
+                h.h2.class("card-title h5").children(heading),
+                h.p.class(`card-text small ${MUTED_CLASS}`).children(detail),
+                previewView(asset),
+                h.div
+                  .class("d-flex flex-wrap align-items-center gap-2")
+                  .children(
+                    downloadControl(asset),
+                    gifDownloadControl(asset),
+                    convertControl(asset)
+                  )
+              )
           )
       );
   };
 
   return h.div.class("min-vh-100 bg-body").children(
-    h.main.class("container py-4 py-md-5").children(
+    h.main.class("container py-5").children(
       h.div.class("row justify-content-center").children(
-        h.div.class("col-12 col-md-10 col-lg-8").children(
-          h.h1.class("h3 fw-medium mb-3").children("Video downloader"),
-          h.form
-            .on("submit", HomeMessage.SubmittedForm())
-            .class("row g-2")
-            .children(
-              h.div.class("col-12 col-sm").children(
-                h.input
-                  .attr("type", "text")
-                  .attr("name", "url")
-                  .attr("autocapitalize", "none")
-                  .attr("autocomplete", "off")
-                  .attr("placeholder", "Paste any video link")
-                  .attr("spellcheck", "false")
-                  .attr("aria-label", "Video link")
-                  .value(model.url)
-                  .on("input", ({ value }) => HomeMessage.ChangedUrl({ value }))
-                  .class("form-control")
-              ),
-              h.div.class("col-12 col-sm-auto").children(
-                h.button
-                  .attr("type", "submit")
-                  .disabled(loading)
-                  .class("btn btn-light w-100")
-                  .children(loading ? "Fetching…" : "Fetch")
-              )
-            ),
+        h.div.class("col-12 col-lg-8").children(
+          h.h1.class("mb-4").children("Video downloader"),
+          h.div.class("card mb-4").children(
+            h.div.class("card-body").children(
+              h.form
+                .on("submit", HomeMessage.SubmittedForm())
+                .class("row g-2")
+                .children(
+                  h.div.class("col-12 col-sm").children(
+                    h.input
+                      .attr("type", "text")
+                      .attr("name", "url")
+                      .attr("autocapitalize", "none")
+                      .attr("autocomplete", "off")
+                      .attr("placeholder", "Paste any video link")
+                      .attr("spellcheck", "false")
+                      .attr("aria-label", "Video link")
+                      .value(model.url)
+                      .on("input", ({ value }) =>
+                        HomeMessage.ChangedUrl({ value })
+                      )
+                      .class("form-control")
+                  ),
+                  h.div.class("col-12 col-sm-auto").children(
+                    h.button
+                      .attr("type", "submit")
+                      .disabled(loading)
+                      .class("btn btn-primary w-100")
+                      .children(loading ? "Fetching…" : "Fetch")
+                  )
+                )
+            )
+          ),
           h.p
             .attr("role", "status")
-            .class(`${MUTED_CLASS} mt-3 mb-4`)
+            .class(MUTED_CLASS)
             .children(statusText(model)),
           model.fetch._tag === "Ready" &&
             h.ul
-              .class("list-unstyled d-flex flex-column gap-4 mb-0")
+              .class("list-unstyled row g-4 mb-0")
               .children(model.assets.map((asset) => assetView(asset))),
           model.notice !== "" &&
-            h.p
+            h.div
               .attr("role", "alert")
-              .class(`${MUTED_CLASS} mt-3 mb-0`)
+              .class("alert alert-warning mt-4 mb-0")
               .children(model.notice)
         )
       )

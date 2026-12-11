@@ -4,7 +4,6 @@ import { BrowserHost } from "@effect/ui/html";
 import { Effect, Layer } from "effect";
 
 import "../app.css";
-import "@fontsource-variable/geist-pixel/elsh.css";
 
 import { Home } from "../effect-home/home";
 

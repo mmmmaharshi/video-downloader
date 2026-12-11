@@ -1,15 +1,1 @@
 @import "bootstrap/dist/css/bootstrap.min.css";
-
-:root {
-  --bs-body-font-family:
-    "Geist Pixel Variable", ui-sans-serif, system-ui, sans-serif;
-}
-
-[data-bs-theme="dark"] {
-  --bs-body-bg: #0b0b0d;
-  --bs-body-color: rgb(255 255 255 / 85%);
-  --bs-border-color: rgb(255 255 255 / 10%);
-  --bs-link-color-rgb: 255, 255, 255;
-  --bs-link-hover-color-rgb: 255, 255, 255;
-  --bs-secondary-color: rgb(255 255 255 / 55%);
-}

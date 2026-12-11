@@ -5,9 +5,11 @@
 import { GIFEncoder, applyPalette, quantize } from "gifenc";
 
 const MAX_SECONDS = 4;
-const MAX_BYTES = 500_000;
+const MAX_KILOBYTES = 500;
+const MAX_BYTES = MAX_KILOBYTES * 1000;
 const COLORS = 256;
 const TRAILER = 0x3b;
+const TIMEOUT_MS = 10_000;
 
 // Higher resolution first. A clip that fits whole wins; otherwise the cut
 // attempt with the most pixels times frames wins, so quality falls before the
@@ -19,6 +21,15 @@ const PRESETS = [
   { fps: 10, size: 240 },
   { fps: 8, size: 160 },
 ] as const;
+
+const timeout = (message: string): Promise<never> =>
+  // eslint-disable-next-line promise/avoid-new -- setTimeout has no awaitable form; the promise only bridges it
+  new Promise((_resolve, reject) => {
+    setTimeout(() => reject(new Error(message)), TIMEOUT_MS);
+  });
+
+const withTimeout = <T>(promise: Promise<T>, message: string): Promise<T> =>
+  Promise.race([promise, timeout(message)]);
 
 const loadVideo = (src: string): Promise<HTMLVideoElement> => {
   const video = document.createElement("video");
@@ -92,14 +103,39 @@ const drawSquare = (
   );
 };
 
-// Encode frames until the next one would pass the budget, then cut the stream
-// at the last whole frame and close it with the trailer. A GIF frame block is
-// self-contained, so the prefix is a valid shorter GIF and the limit is exact.
+// A GIF frame block is self-contained, so the prefix up to a whole frame plus
+// the trailer is a valid shorter GIF. Pick the largest prefix under the cap.
+export const cutToBudget = (
+  bytes: Uint8Array<ArrayBuffer>,
+  ends: readonly number[],
+  budget: number
+): { bytes: Uint8Array<ArrayBuffer>; frames: number } | null => {
+  let fit: number | undefined;
+  let frames = 0;
+
+  for (const end of ends) {
+    if (end + 1 <= budget) {
+      fit = end;
+      frames += 1;
+    }
+  }
+
+  if (fit === undefined) {
+    return null;
+  }
+
+  const cut = new Uint8Array(fit + 1);
+
+  cut.set(bytes.subarray(0, fit));
+  cut[fit] = TRAILER;
+
+  return { bytes: cut, frames };
+};
+
 const encodeUnderBudget = async (
   video: HTMLVideoElement,
   preset: (typeof PRESETS)[number],
-  frameCount: number,
-  budget: number
+  frameCount: number
 ): Promise<{ bytes: Uint8Array<ArrayBuffer>; frames: number } | null> => {
   const { fps, size } = preset;
   const canvas = new OffscreenCanvas(size, size);
@@ -114,43 +150,38 @@ const encodeUnderBudget = async (
 
   for (let frame = 0; frame < frameCount; frame += 1) {
     // eslint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- frames must come out in time order
-    await seek(video, frame / fps);
+    await withTimeout(
+      seek(video, frame / fps),
+      "The video stopped responding."
+    );
     drawSquare(context, video, size);
 
     const { data } = context.getImageData(0, 0, size, size);
-    const palette = quantize(data, COLORS, { format: "rgb565" });
-    const index = applyPalette(data, palette, "rgb565");
+    const palette = quantize(data, COLORS);
+    const index = applyPalette(data, palette);
 
     gif.writeFrame(index, size, size, { delay: 1000 / fps, palette });
 
     const end = gif.bytes().length;
 
-    if (end + 1 > budget) {
+    ends.push(end);
+
+    if (end + 1 > MAX_BYTES) {
       break;
     }
-
-    ends.push(end);
   }
 
   gif.finish();
 
-  const last = ends.at(-1);
-
-  if (last === undefined) {
-    return null;
-  }
-
-  const bytes = gif.bytes();
-  const cut = new Uint8Array(last + 1);
-
-  cut.set(bytes.subarray(0, last));
-  cut[last] = TRAILER;
-
-  return { bytes: cut, frames: ends.length };
+  return cutToBudget(gif.bytes(), ends, MAX_BYTES);
 };
 
 export const videoToGif = async (src: string): Promise<Blob> => {
-  const video = await loadVideo(src);
+  const video = await withTimeout(
+    loadVideo(src),
+    "The video took too long to load."
+  );
+
   const duration = Math.min(video.duration, MAX_SECONDS);
 
   if (!Number.isFinite(duration) || duration <= 0) {
@@ -173,12 +204,7 @@ export const videoToGif = async (src: string): Promise<Blob> => {
     }
 
     // eslint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- each attempt must finish before the next reads the same video
-    const candidate = await encodeUnderBudget(
-      video,
-      preset,
-      frameCount,
-      MAX_BYTES
-    );
+    const candidate = await encodeUnderBudget(video, preset, frameCount);
 
     if (candidate !== null) {
       const score = preset.size * candidate.frames;
@@ -190,21 +216,8 @@ export const videoToGif = async (src: string): Promise<Blob> => {
   }
 
   if (best === null) {
-    throw new Error("Could not fit a GIF under 500 KB.");
+    throw new Error(`Could not fit a GIF under ${MAX_KILOBYTES} KB.`);
   }
 
   return new Blob([best.bytes], { type: "image/gif" });
-};
-
-// base64 by hand: FileReader is absent in node tests, while arrayBuffer + btoa
-// runs in both.
-export const blobToDataUrl = async (blob: Blob): Promise<string> => {
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  let binary = "";
-
-  for (let i = 0; i < bytes.length; i += 8192) {
-    binary += String.fromCodePoint(...bytes.subarray(i, i + 8192));
-  }
-
-  return `data:${blob.type};base64,${btoa(binary)}`;
 };

@@ -73,7 +73,7 @@ describe("effect-home scene", () => {
       s.given({
         ...base,
         conversions: {
-          [videoGif.videoUrl]: GifConversion.Failure({ message }),
+          [videoGif.videoUrl]: GifConversion.Failure(),
         },
         notice: `Could not make a GIF: ${message}`,
       })

@@ -1,14 +1,10 @@
-// gifenc ships no types; this declares the three functions the encoder uses.
+// gifenc ships no types; this declares the parts the encoder uses.
 declare module "gifenc" {
   export type GifPalette = readonly (readonly number[])[];
-  export type GifFormat = "rgb565" | "rgb444" | "rgba4444";
 
   export interface GifFrameOptions {
     readonly delay?: number;
-    readonly dispose?: number;
     readonly palette?: GifPalette;
-    readonly transparent?: boolean;
-    readonly transparentIndex?: number;
   }
 
   export interface GifEncoder {
@@ -18,19 +14,17 @@ declare module "gifenc" {
       index: Uint8Array,
       width: number,
       height: number,
-      options?: GifFrameOptions
+      options: GifFrameOptions
     ) => void;
   }
 
   export const GIFEncoder: () => GifEncoder;
   export const applyPalette: (
     rgba: Uint8ClampedArray,
-    palette: GifPalette,
-    format?: GifFormat
+    palette: GifPalette
   ) => Uint8Array;
   export const quantize: (
     rgba: Uint8ClampedArray,
-    maxColors: number,
-    options?: { readonly format?: GifFormat; readonly oneBitAlpha?: boolean }
+    maxColors: number
   ) => GifPalette;
 }

@@ -17,7 +17,7 @@ export type HomeProps = typeof HomeProps.Type;
 // eslint-disable-next-line no-redeclare -- Effect UI documents the Schema value and its Type alias under one name
 export const GifConversion = UiSchema.TaggedEnum({
   Converting: {},
-  Failure: { message: Schema.String },
+  Failure: {},
   Ready: { url: Schema.String },
 });
 

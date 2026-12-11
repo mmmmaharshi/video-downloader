@@ -205,7 +205,7 @@ describe("effect-home", () => {
         .expectNone();
 
       expect(s.model.conversions[videoGif.videoUrl]).toEqual(
-        GifConversion.Failure({ message })
+        GifConversion.Failure()
       );
       expect(s.model.notice).toBe(`Could not make a GIF: ${message}`);
     }));

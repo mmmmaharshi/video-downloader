@@ -5,8 +5,21 @@
 import { Command } from "@effect/ui";
 import { Effect, Schema } from "effect";
 
-import { blobToDataUrl, videoToGif } from "../lib/gif-encode";
+import { videoToGif } from "../lib/gif-encode";
 import { HomeMessage } from "./home-schema";
+
+// base64 by hand: FileReader is absent in node tests, while arrayBuffer + btoa
+// runs in both.
+const blobToDataUrl = async (blob: Blob): Promise<string> => {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = "";
+
+  for (let i = 0; i < bytes.length; i += 8192) {
+    binary += String.fromCodePoint(...bytes.subarray(i, i + 8192));
+  }
+
+  return `data:${blob.type};base64,${btoa(binary)}`;
+};
 
 export class ConvertGif extends Command.Service<ConvertGif>()(
   "home/ConvertGif",

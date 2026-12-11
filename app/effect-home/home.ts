@@ -1,6 +1,7 @@
 // Module: EffectHome — the home view as an Effect UI component.
 // The Model holds the resolve lifecycle as a fetch field mirroring
-// FetchMachine; downloads are plain links, so the view issues no Commands.
+// FetchMachine; downloads are plain links, and GIF conversion is the one
+// Command the view issues.
 import { Component } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Cause, Option } from "effect";
@@ -46,6 +47,16 @@ const applyResolved = (assets: readonly Asset[], url: string) => ({
   assets: [...assets],
   error: "",
   fetch: HomeFetch.Ready({ url }),
+  notice: "",
+});
+
+const withConversion = (
+  conversions: HomeModel["conversions"],
+  videoUrl: string,
+  state: GifConversion
+): HomeModel["conversions"] => ({
+  ...conversions,
+  [videoUrl]: state,
 });
 
 const statusText = (model: HomeModel): string => {
@@ -289,7 +300,7 @@ const HomeNoDeps = HomeDef.make({
     url: "",
   }),
   update: {
-    ChangedUrl: ($, { value }) => $.evolve({ url: value }),
+    ChangedUrl: ($, { value }) => $.evolve({ notice: "", url: value }),
     ClickedConvertGif: ($, { videoUrl }) => {
       const asset = $.model.assets.find((entry) => entry.videoUrl === videoUrl);
       const conversion = $.model.conversions[videoUrl];
@@ -299,19 +310,21 @@ const HomeNoDeps = HomeDef.make({
       }
 
       return $.evolve({
-        conversions: {
-          ...$.model.conversions,
-          [videoUrl]: GifConversion.Converting(),
-        },
+        conversions: withConversion(
+          $.model.conversions,
+          videoUrl,
+          GifConversion.Converting()
+        ),
         notice: "",
       }).run(ConvertGif.make({ downloadHref: asset.downloadHref, videoUrl }));
     },
     FailedConvertGif: ($, { message, videoUrl }) =>
       $.evolve({
-        conversions: {
-          ...$.model.conversions,
-          [videoUrl]: GifConversion.Failure({ message }),
-        },
+        conversions: withConversion(
+          $.model.conversions,
+          videoUrl,
+          GifConversion.Failure()
+        ),
         notice: `Could not make a GIF: ${message}`,
       }),
     LoadedResolution: ($) => {
@@ -349,6 +362,7 @@ const HomeNoDeps = HomeDef.make({
           assets: [],
           error: EMPTY_LINK,
           fetch: HomeFetch.Failed({ message: EMPTY_LINK }),
+          notice: "",
         });
       }
 
@@ -357,14 +371,16 @@ const HomeNoDeps = HomeDef.make({
       return $.evolve({
         error: "",
         fetch: HomeFetch.Loading({ url }),
+        notice: "",
       });
     },
     SucceededConvertGif: ($, { gifUrl, videoUrl }) =>
       $.evolve({
-        conversions: {
-          ...$.model.conversions,
-          [videoUrl]: GifConversion.Ready({ url: gifUrl }),
-        },
+        conversions: withConversion(
+          $.model.conversions,
+          videoUrl,
+          GifConversion.Ready({ url: gifUrl })
+        ),
       }),
   },
   view: homeView,

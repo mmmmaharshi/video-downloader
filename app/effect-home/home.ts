@@ -79,7 +79,7 @@ const statusText = (model: HomeModel): string => {
   return "Paste a public video link. Fetch it, then download the file.";
 };
 
-const MEDIA_CLASS = "img-fluid rounded";
+const MEDIA_CLASS = "img-fluid rounded d-block mx-auto";
 
 const DOWNLOAD_CLASS = "btn btn-light flex-fill";
 

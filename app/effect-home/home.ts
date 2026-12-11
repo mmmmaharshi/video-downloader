@@ -73,9 +73,9 @@ const statusText = (model: HomeModel): string => {
 
 const MEDIA_CLASS = "img-fluid rounded";
 
-const DOWNLOAD_CLASS = "btn btn-outline-light";
+const DOWNLOAD_CLASS = "btn btn-outline-light flex-fill";
 
-const SECONDARY_CLASS = "btn btn-outline-secondary";
+const SECONDARY_CLASS = "btn btn-outline-secondary flex-fill";
 
 const MUTED_CLASS = "text-body-secondary";
 
@@ -235,7 +235,7 @@ const homeView = HomeDef.view((h, model) => {
             .class("card-footer")
             .children(
               h.div
-                .class("d-grid gap-2")
+                .class("d-flex gap-2")
                 .children(
                   downloadControl(asset),
                   gifDownloadControl(asset),

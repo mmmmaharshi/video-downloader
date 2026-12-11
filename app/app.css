@@ -1,1 +1,18 @@
 @import "bootstrap/dist/css/bootstrap.min.css";
+
+/* Scandinavian dark tokens: neutral near-black canvas, alpha-white ink, one
+   accent. Channel spread stays at zero; hierarchy comes from opacity. */
+[data-bs-theme="dark"] {
+  --bs-body-bg: #0a0a0a;
+  --bs-body-color: #fff;
+  --bs-emphasis-color: #fff;
+  --bs-secondary-color: rgb(255 255 255 / 56%);
+  --bs-tertiary-color: rgb(255 255 255 / 36%);
+  --bs-border-color: rgb(255 255 255 / 10%);
+  --bs-border-color-translucent: rgb(255 255 255 / 10%);
+  --bs-card-border-color: rgb(255 255 255 / 10%);
+}
+
+.card {
+  --bs-card-bg: #111;
+}

@@ -73,7 +73,7 @@ const statusText = (model: HomeModel): string => {
 
 const MEDIA_CLASS = "img-fluid rounded";
 
-const DOWNLOAD_CLASS = "btn btn-outline-light flex-fill";
+const DOWNLOAD_CLASS = "btn btn-light flex-fill";
 
 const SECONDARY_CLASS = "btn btn-outline-secondary flex-fill";
 

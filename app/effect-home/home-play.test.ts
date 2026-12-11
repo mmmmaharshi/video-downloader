@@ -9,6 +9,7 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import { API_RESOLVE } from "../lib/routes";
 import { Home } from "./home";
+import type { HomeModel } from "./home-schema";
 
 const canned = {
   downloadHref: "/api/download?url=x",
@@ -20,9 +21,39 @@ const canned = {
   videoUrl: "https://x/720.mp4",
 };
 
-// One canned resolve answer keyed by request URL.
-const resolveAnswer = (url: string): { assets: [typeof canned] } | undefined =>
-  url.endsWith(API_RESOLVE) ? { assets: [canned] } : undefined;
+const gifFile: HomeModel["assets"][number] = {
+  downloadHref: "/api/download?url=gif",
+  gif: "file",
+  platform: "twitter",
+  shortcode: "123",
+  sourceUrl: "https://x.com/u/status/123",
+  videoUrl: "https://pbs.twimg.com/tweet_video/abc.gif",
+};
+
+const stubResolve = (assets: readonly HomeModel["assets"][number][]): void => {
+  vi.stubGlobal("fetch", (input: string | URL | Request) => {
+    const url = input instanceof Request ? input.url : String(input);
+
+    if (!url.endsWith(API_RESOLVE)) {
+      throw new Error(`unexpected fetch: ${url}`);
+    }
+
+    return Promise.resolve(Response.json({ assets }));
+  });
+};
+
+const openHome = () =>
+  Effect.gen(function* openFlow() {
+    const play = yield* HtmlPlay.make(Home, {});
+
+    yield* play.type(
+      HtmlLocator.label("Video link"),
+      "https://example.com/post"
+    );
+    yield* play.click(HtmlLocator.role("button", { name: "Fetch" }));
+
+    return play;
+  });
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -30,29 +61,33 @@ afterEach(() => {
 
 test("home fetches, renders, and links the download", () =>
   Effect.gen(function* playFlow() {
-    vi.stubGlobal("fetch", (input: string | URL | Request) => {
-      const url = input instanceof Request ? input.url : String(input);
-      const answer = resolveAnswer(url);
+    stubResolve([canned]);
 
-      if (answer === undefined) {
-        throw new Error(`unexpected fetch: ${url}`);
-      }
-
-      return Promise.resolve(Response.json(answer));
-    });
-
-    const play = yield* HtmlPlay.make(Home, {});
-
-    yield* play.type(
-      HtmlLocator.label("Video link"),
-      "https://youtu.be/dQw4w9WgXcQ"
-    );
-    yield* play.click(HtmlLocator.role("button", { name: "Fetch" }));
+    const play = yield* openHome();
 
     // The row renders from the real resolve answer, with a plain link.
     yield* play.expect(Locator.text("dQw4w9WgXcQ")).toExist();
     yield* play
       .expect(HtmlLocator.role("link", { name: "Download 720p" }))
+      .toExist();
+    yield* play.expect(Locator.text("Press and hold the GIF")).toBeAbsent();
+
+    expect(play.root.pending()).toEqual([]);
+  }).pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise));
+
+test("a GIF file shows the native copy steps", () =>
+  Effect.gen(function* gifFlow() {
+    stubResolve([gifFile]);
+
+    const play = yield* openHome();
+
+    yield* play
+      .expect(HtmlLocator.role("img", { name: "GIF preview" }))
+      .toExist();
+    yield* play.expect(Locator.text("Press and hold the GIF")).toExist();
+    yield* play.expect(Locator.text("save it as a sticker")).toExist();
+    yield* play
+      .expect(HtmlLocator.role("link", { name: "Download" }))
       .toExist();
 
     expect(play.root.pending()).toEqual([]);

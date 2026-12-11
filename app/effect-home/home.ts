@@ -62,6 +62,18 @@ const statusText = (model: HomeModel): string => {
 // on tall screens while shrinking portrait videos into the visible column.
 const MEDIA_CLASS = "block max-h-[60vh] w-full object-contain";
 
+// The native callout stays on: a long-press Copy is how a GIF file reaches a
+// chat as a sticker, so the menu must not be suppressed.
+const GIF_CLASS = `${MEDIA_CLASS} [-webkit-touch-callout:default]`;
+
+// The browser owns the copy: it puts the image on the clipboard, and the chat
+// app turns the paste into a sticker.
+const GIF_COPY_STEPS = [
+  "Press and hold the GIF, then tap Copy. On a computer, right-click it and choose Copy image.",
+  "Paste it into a chat.",
+  "Send it, then tap it in the chat to save it as a sticker.",
+] as const;
+
 const homeView = HomeDef.view((h, model) => {
   const loading = model.fetch._tag === "Loading";
 
@@ -70,7 +82,7 @@ const homeView = HomeDef.view((h, model) => {
       return h.img
         .attr("src", asset.videoUrl)
         .attr("alt", "GIF preview")
-        .class(MEDIA_CLASS);
+        .class(GIF_CLASS);
     }
 
     if (asset.gif === "video") {
@@ -111,6 +123,16 @@ const homeView = HomeDef.view((h, model) => {
       : attrs.attr("poster", asset.thumbnail);
   };
 
+  const gifCopyHint = () =>
+    h.div
+      .class("flex flex-col gap-1 text-left text-xs text-white/45")
+      .children(
+        h.p.children("To send it as a sticker:"),
+        h.ol
+          .class("ml-4 list-decimal space-y-1")
+          .children(GIF_COPY_STEPS.map((step) => h.li.children(step)))
+      );
+
   const downloadControl = (asset: Asset) => {
     const suffix = asset.label === undefined ? "" : ` ${asset.label}`;
 
@@ -141,6 +163,7 @@ const homeView = HomeDef.view((h, model) => {
             h.p.class("text-left text-xs text-white/45").children(detail)
           ),
         previewView(asset),
+        asset.gif === "file" && gifCopyHint(),
         h.div
           .class("flex flex-row flex-wrap gap-3")
           .children(downloadControl(asset))

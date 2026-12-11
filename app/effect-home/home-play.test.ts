@@ -33,15 +33,6 @@ const gifFile: Asset = {
   videoUrl: "https://pbs.twimg.com/tweet_video/abc.gif",
 };
 
-const gifVideo: Asset = {
-  downloadHref: "/api/download?url=gif-video",
-  gif: "video",
-  platform: "twitter",
-  shortcode: "456",
-  sourceUrl: "https://x.com/u/status/456",
-  videoUrl: "https://video.twimg.com/tweet_video/abc.mp4",
-};
-
 const COPY_STEPS = [
   "Press and hold the GIF, then tap Copy. On a computer, right-click it and choose Copy image.",
   "Paste it into a chat.",
@@ -106,32 +97,6 @@ test("a GIF file shows the three native copy steps", () =>
     yield* play.expect(Locator.text(COPY_STEPS[0], { exact: true })).toExist();
     yield* play.expect(Locator.text(COPY_STEPS[1], { exact: true })).toExist();
     yield* play.expect(Locator.text(COPY_STEPS[2], { exact: true })).toExist();
-
-    expect(play.root.pending()).toEqual([]);
-  }).pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise));
-
-test("an animated-gif video holds the GIF slot", () =>
-  Effect.gen(function* gifVideoFlow() {
-    stubResolve([gifVideo]);
-
-    const play = yield* openHome(gifVideo.sourceUrl);
-
-    yield* play
-      .expect(HtmlLocator.role("link", { name: "Download" }))
-      .toHaveAttribute("href", gifVideo.downloadHref);
-    yield* play
-      .expect(
-        Locator.attr("class", "ratio ratio-1x1 bg-body-secondary rounded")
-      )
-      .toExist();
-    yield* play
-      .expect(
-        Locator.attr(
-          "class",
-          "small text-body-secondary mt-2 mb-0 ps-3 invisible"
-        )
-      )
-      .toExist();
 
     expect(play.root.pending()).toEqual([]);
   }).pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise));

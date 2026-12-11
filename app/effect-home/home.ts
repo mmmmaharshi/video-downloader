@@ -68,6 +68,14 @@ const statusText = (model: HomeModel): string => {
     return `Could not fetch — ${model.fetch.message}`;
   }
 
+  if (
+    Object.values(model.conversions).some(
+      (conversion) => conversion._tag === "Converting"
+    )
+  ) {
+    return "Making GIF…";
+  }
+
   return "Paste a public video link. Fetch it, then download the file.";
 };
 
@@ -93,11 +101,9 @@ const GIF_COPY_STEPS = [
 const homeView = HomeDef.view((h, model) => {
   const loading = model.fetch._tag === "Loading";
 
-  const gifCopyHint = (hidden = false) =>
+  const gifCopyHint = () =>
     h.ol
-      .class(
-        `small text-body-secondary mt-2 mb-0 ps-3${hidden ? " invisible" : ""}`
-      )
+      .class("small text-body-secondary mt-2 mb-0 ps-3")
       .children(GIF_COPY_STEPS.map((step) => h.li.children(step)));
 
   const previewView = (asset: Asset) => {
@@ -124,15 +130,9 @@ const homeView = HomeDef.view((h, model) => {
         ];
       }
 
-      // Converting or failed: hold the square and the steps, never the
-      // original video frame. The card cannot shift and the preview is always
-      // the GIF or the space where it will be.
-      return [
-        h.div
-          .attr("aria-hidden", "true")
-          .class("ratio ratio-1x1 bg-body-secondary rounded"),
-        gifCopyHint(true),
-      ];
+      return h.p
+        .class(`${MUTED_CLASS} mb-0`)
+        .children("The GIF could not be made. Try again.");
     }
 
     // YouTube mp4s are huge and gated: the thumbnail previews, the file downloads.
@@ -213,6 +213,14 @@ const homeView = HomeDef.view((h, model) => {
   };
 
   const assetView = (asset: Asset, index: number) => {
+    if (asset.gif === "video") {
+      const conversion = model.conversions[asset.videoUrl];
+
+      if (conversion?._tag !== "Ready" && conversion?._tag !== "Failure") {
+        return null;
+      }
+    }
+
     const heading =
       asset.title ?? (model.assets.length > 1 ? `Video ${index + 1}` : "Video");
 

@@ -20,6 +20,7 @@ const canned: Asset = {
   shortcode: "dQw4w9WgXcQ",
   sourceUrl: "https://youtu.be/dQw4w9WgXcQ",
   thumbnail: "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
+  title: "Rick Astley - Never Gonna Give You Up",
   videoUrl: "https://x/720.mp4",
 };
 
@@ -79,7 +80,9 @@ test("home fetches, renders, and links the download", () =>
 
     const play = yield* openHome(canned.sourceUrl);
 
-    yield* play.expect(Locator.text("dQw4w9WgXcQ")).toExist();
+    yield* play
+      .expect(Locator.text("Rick Astley - Never Gonna Give You Up"))
+      .toExist();
     yield* play
       .expect(HtmlLocator.role("link", { name: "Download 720p" }))
       .toHaveAttribute("href", canned.downloadHref);

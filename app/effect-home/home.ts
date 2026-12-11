@@ -122,13 +122,17 @@ const homeView = HomeDef.view((h, model) => {
         ];
       }
 
-      return h.video
+      const video = h.video
         .attr("src", asset.videoUrl)
         .attr("autoplay", "")
         .attr("loop", "")
         .attr("muted", "")
         .attr("playsinline", "")
         .class(MEDIA_CLASS);
+
+      return asset.thumbnail === undefined
+        ? video
+        : video.attr("poster", asset.thumbnail);
     }
 
     // YouTube mp4s are huge and gated: the thumbnail previews, the file downloads.
@@ -208,10 +212,11 @@ const homeView = HomeDef.view((h, model) => {
       .children("Make GIF");
   };
 
-  const assetView = (asset: Asset) => {
-    const heading = asset.title ?? asset.shortcode;
+  const assetView = (asset: Asset, index: number) => {
+    const heading =
+      asset.title ?? (model.assets.length > 1 ? `Video ${index + 1}` : "Video");
 
-    const detail = [asset.platform, asset.shortcode, asset.label]
+    const detail = [asset.platform, asset.label]
       .filter((part) => part !== undefined)
       .join(" · ");
 
@@ -272,7 +277,9 @@ const homeView = HomeDef.view((h, model) => {
           model.fetch._tag === "Ready" &&
             h.ul
               .class("list-unstyled d-flex flex-column gap-5 mb-0")
-              .children(model.assets.map((asset) => assetView(asset))),
+              .children(
+                model.assets.map((asset, index) => assetView(asset, index))
+              ),
           model.notice !== "" &&
             h.div
               .attr("role", "alert")

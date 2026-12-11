@@ -349,7 +349,34 @@ const HomeNoDeps = HomeDef.make({
             ? $.model.fetch.url
             : $.model.url.trim();
 
-        return $.evolve(applyResolved(resolution.value, url));
+        const pending = resolution.value.filter(
+          (asset) =>
+            asset.gif === "video" &&
+            $.model.conversions[asset.videoUrl] === undefined
+        );
+
+        const conversions = {
+          ...$.model.conversions,
+          ...Object.fromEntries(
+            pending.map((asset) => [asset.videoUrl, GifConversion.Converting()])
+          ),
+        };
+
+        const fields = {
+          ...applyResolved(resolution.value, url),
+          conversions,
+        };
+
+        return pending.length === 0
+          ? $.evolve(fields)
+          : $.evolve(fields).run(
+              ...pending.map((asset) =>
+                ConvertGif.make({
+                  downloadHref: asset.downloadHref,
+                  videoUrl: asset.videoUrl,
+                })
+              )
+            );
       }
 
       if (resolution._tag === "Failure") {

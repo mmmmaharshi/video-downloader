@@ -116,6 +116,38 @@ describe("effect-home", () => {
       expect(s.model.assets.map((entry) => entry.label)).toEqual(["720p"]);
     }));
 
+  test("a resolved video gif converts without a click", () =>
+    story((s) => {
+      s.given({
+        ...base,
+        fetch: HomeFetch.Loading({ url: videoGif.sourceUrl }),
+        url: videoGif.sourceUrl,
+      })
+        .loaded("resolution", [videoGif])
+        .expectExact(
+          ConvertGif.make({
+            downloadHref: videoGif.downloadHref,
+            videoUrl: videoGif.videoUrl,
+          })
+        );
+
+      expect(s.model.conversions[videoGif.videoUrl]).toEqual(
+        GifConversion.Converting()
+      );
+
+      s.resolve(
+        ConvertGif,
+        HomeMessage.SucceededConvertGif({
+          gifUrl: "blob:auto",
+          videoUrl: videoGif.videoUrl,
+        })
+      );
+
+      expect(s.model.conversions[videoGif.videoUrl]).toEqual(
+        GifConversion.Ready({ url: "blob:auto" })
+      );
+    }));
+
   test("a server error surfaces its message", () =>
     story((s) => {
       s.given({

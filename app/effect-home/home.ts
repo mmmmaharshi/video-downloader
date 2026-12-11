@@ -235,7 +235,7 @@ const homeView = HomeDef.view((h, model) => {
             .class("card-footer")
             .children(
               h.div
-                .class("d-flex flex-wrap align-items-center gap-2")
+                .class("d-grid gap-2")
                 .children(
                   downloadControl(asset),
                   gifDownloadControl(asset),
@@ -255,7 +255,7 @@ const homeView = HomeDef.view((h, model) => {
             .on("submit", HomeMessage.SubmittedForm())
             .class("row g-2")
             .children(
-              h.div.class("col-12 col-sm").children(
+              h.div.class("col-12").children(
                 h.input
                   .attr("type", "text")
                   .attr("name", "url")
@@ -269,7 +269,7 @@ const homeView = HomeDef.view((h, model) => {
                   .class("form-control")
               ),
               h.div
-                .class("col-12 col-sm-auto")
+                .class("col-12")
                 .children(
                   h.button
                     .attr("type", "submit")

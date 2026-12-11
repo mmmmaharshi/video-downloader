@@ -2,6 +2,7 @@
 // Conversion states are plain model data here; the encoder runs behind a
 // Command and its transitions are covered by the story test.
 import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
+import { Locator } from "@effect/ui/testing";
 import { Effect } from "effect";
 import { describe, test } from "vitest";
 
@@ -52,6 +53,12 @@ describe("effect-home scene", () => {
       s.expect(
         HtmlLocator.role("link", { name: "Download GIF" })
       ).toHaveAttribute("href", "blob:gif");
+      s.expect(
+        Locator.attr(
+          "class",
+          "small text-body-secondary mt-2 mb-0 ps-3 invisible"
+        )
+      ).toBeAbsent();
     }));
 
   test("a converting video gif shows the working button", () =>
@@ -64,6 +71,15 @@ describe("effect-home scene", () => {
       })
         .expect(HtmlLocator.role("button", { name: "Making GIF…" }))
         .toBeDisabled();
+      s.expect(
+        Locator.attr("class", "ratio ratio-1x1 bg-body-secondary rounded")
+      ).toExist();
+      s.expect(
+        Locator.attr(
+          "class",
+          "small text-body-secondary mt-2 mb-0 ps-3 invisible"
+        )
+      ).toExist();
     }));
 
   test("a failed conversion keeps the make button and shows the notice", () =>

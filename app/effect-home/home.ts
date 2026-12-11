@@ -93,9 +93,11 @@ const GIF_COPY_STEPS = [
 const homeView = HomeDef.view((h, model) => {
   const loading = model.fetch._tag === "Loading";
 
-  const gifCopyHint = () =>
+  const gifCopyHint = (hidden = false) =>
     h.ol
-      .class("small text-body-secondary mt-2 mb-0 ps-3")
+      .class(
+        `small text-body-secondary mt-2 mb-0 ps-3${hidden ? " invisible" : ""}`
+      )
       .children(GIF_COPY_STEPS.map((step) => h.li.children(step)));
 
   const previewView = (asset: Asset) => {
@@ -119,6 +121,17 @@ const homeView = HomeDef.view((h, model) => {
             .attr("alt", "GIF preview")
             .class(MEDIA_CLASS),
           gifCopyHint(),
+        ];
+      }
+
+      if (conversion?._tag === "Converting") {
+        // Reserve the square the finished GIF will occupy, plus the steps
+        // below it, so the card does not jump when the encode lands.
+        return [
+          h.div
+            .attr("aria-hidden", "true")
+            .class("ratio ratio-1x1 bg-body-secondary rounded"),
+          gifCopyHint(true),
         ];
       }
 

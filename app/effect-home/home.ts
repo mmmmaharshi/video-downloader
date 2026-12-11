@@ -71,17 +71,14 @@ const statusText = (model: HomeModel): string => {
   return "Paste a public video link. Fetch it, then download the file.";
 };
 
-// The media never overflows its row: 60vh keeps landscape videos width-bound
-// on tall screens while shrinking portrait videos into the visible column.
-const MEDIA_CLASS = "block max-h-[60vh] w-full object-contain";
+const MEDIA_CLASS = "img-fluid object-fit-contain";
 
-const CONTROL_CLASS =
-  "border border-white/15 px-3 py-1 text-sm text-white/85 disabled:opacity-50";
+const CONTROL_CLASS = "btn btn-outline-light btn-sm";
 
 const LINK_CLASS =
-  "text-left text-sm text-white/85 underline decoration-white/30 underline-offset-4";
+  "link-light link-underline-opacity-50 link-underline-opacity-100-hover small";
 
-const MUTED_CLASS = "text-left text-sm text-white/55";
+const MUTED_CLASS = "small text-body-secondary";
 
 const gifFilename = (asset: Asset): string =>
   `${asset.platform}-${asset.shortcode}.gif`;
@@ -99,7 +96,7 @@ const homeView = HomeDef.view((h, model) => {
 
   const gifCopyHint = () =>
     h.ol
-      .class("ml-4 list-decimal space-y-1 text-left text-xs text-white/45")
+      .class("small text-body-secondary mt-2 mb-0 ps-3")
       .children(GIF_COPY_STEPS.map((step) => h.li.children(step)));
 
   const previewView = (asset: Asset) => {
@@ -147,7 +144,7 @@ const homeView = HomeDef.view((h, model) => {
     // playlist is playable when the proxy names it a manifest.
     if (isManifestContainer(containerOf(asset.videoUrl))) {
       return h.p
-        .class(MUTED_CLASS)
+        .class(`${MUTED_CLASS} mb-0`)
         .children(
           "This post serves a streaming playlist, which the player cannot preview. Download it to get the file."
         );
@@ -220,19 +217,17 @@ const homeView = HomeDef.view((h, model) => {
       .join(" · ");
 
     return h.li
-      .class("flex flex-col gap-3 border-t border-white/10 pt-5")
+      .class("border-top pt-4")
       .children(
         h.div
-          .class("flex flex-col gap-1")
+          .class("d-flex flex-column gap-1")
           .children(
-            h.p
-              .class("text-left text-sm font-medium text-white/85")
-              .children(heading),
-            h.p.class("text-left text-xs text-white/45").children(detail)
+            h.p.class("fw-medium mb-0").children(heading),
+            h.p.class(`${MUTED_CLASS} mb-2`).children(detail)
           ),
         previewView(asset),
         h.div
-          .class("flex flex-row flex-wrap items-center gap-3")
+          .class("d-flex flex-wrap align-items-center gap-2 mt-2")
           .children(
             downloadControl(asset),
             gifDownloadControl(asset),
@@ -241,52 +236,52 @@ const homeView = HomeDef.view((h, model) => {
       );
   };
 
-  return h.div.class("min-h-dvh bg-[#0b0b0d] text-white/85").children(
-    h.main
-      .class(
-        "mx-auto flex w-full max-w-[720px] flex-1 flex-col gap-8 px-6 py-10 text-left md:px-10 md:py-20"
-      )
-      .children(
-        h.div.class("flex flex-col gap-6").children(
-          h.h1
-            .class(
-              "text-left text-2xl font-medium tracking-tight text-white/90"
-            )
-            .children("Video downloader"),
+  return h.div.class("min-vh-100 bg-body").children(
+    h.main.class("container py-4 py-md-5").children(
+      h.div.class("row justify-content-center").children(
+        h.div.class("col-12 col-md-10 col-lg-8").children(
+          h.h1.class("h3 fw-medium mb-3").children("Video downloader"),
           h.form
             .on("submit", HomeMessage.SubmittedForm())
-            .class("flex flex-col gap-2 sm:flex-row")
+            .class("row g-2")
             .children(
-              h.input
-                .attr("type", "text")
-                .attr("name", "url")
-                .attr("placeholder", "Paste any video link")
-                .attr("aria-label", "Video link")
-                .value(model.url)
-                .on("input", ({ value }) => HomeMessage.ChangedUrl({ value }))
-                .class(
-                  "w-full border border-white/15 bg-white/5 px-3 py-2 text-white/85 placeholder:text-white/35 focus:border-white/40 focus:outline-none"
-                ),
-              h.button
-                .attr("type", "submit")
-                .disabled(loading)
-                .class(
-                  "bg-white px-4 py-2 font-medium text-black disabled:opacity-50"
-                )
-                .children(loading ? "Fetching…" : "Fetch")
-            )
-        ),
-        h.p
-          .attr("role", "status")
-          .class(MUTED_CLASS)
-          .children(statusText(model)),
-        model.fetch._tag === "Ready" &&
-          h.ul
-            .class("flex list-none flex-col gap-5 p-0")
-            .children(model.assets.map((asset) => assetView(asset))),
-        model.notice !== "" &&
-          h.p.attr("role", "alert").class(MUTED_CLASS).children(model.notice)
+              h.div.class("col-12 col-sm").children(
+                h.input
+                  .attr("type", "text")
+                  .attr("name", "url")
+                  .attr("autocapitalize", "none")
+                  .attr("autocomplete", "off")
+                  .attr("placeholder", "Paste any video link")
+                  .attr("spellcheck", "false")
+                  .attr("aria-label", "Video link")
+                  .value(model.url)
+                  .on("input", ({ value }) => HomeMessage.ChangedUrl({ value }))
+                  .class("form-control")
+              ),
+              h.div.class("col-12 col-sm-auto").children(
+                h.button
+                  .attr("type", "submit")
+                  .disabled(loading)
+                  .class("btn btn-light w-100")
+                  .children(loading ? "Fetching…" : "Fetch")
+              )
+            ),
+          h.p
+            .attr("role", "status")
+            .class(`${MUTED_CLASS} mt-3 mb-4`)
+            .children(statusText(model)),
+          model.fetch._tag === "Ready" &&
+            h.ul
+              .class("list-unstyled d-flex flex-column gap-4 mb-0")
+              .children(model.assets.map((asset) => assetView(asset))),
+          model.notice !== "" &&
+            h.p
+              .attr("role", "alert")
+              .class(`${MUTED_CLASS} mt-3 mb-0`)
+              .children(model.notice)
+        )
       )
+    )
   );
 });
 

@@ -12,9 +12,9 @@
 ## Styling
 
 - HeroUI is retired from routes: no HeroUI import remains (styles import removed with the old home). Do not reintroduce it.
-- Home UI is Effect UI with the `$scandinavian-design` system: near-black canvas, neutral alpha ink, restraint, no decorative color. One primary action per view. Left-align text. It lives in `app/effect-home/` (Model, Messages, update, view, Commands as `Command.Service`, fetch lifecycle in `fetch-machine.ts` via `@typeonce/effect-machine`); `app/client/entry.ts` mounts it with `BrowserHost.mount`.
-- Keep the dark theme (`<html class="dark" data-theme="dark">` in `index.html`) and the Geist Pixel Variable typeface (`--font-sans` in `app/app.css`).
-- Layout with standard Tailwind utilities only. No custom CSS beyond the tailwind import and the font token.
+- Home UI is Effect UI on Bootstrap 5.3: dark theme, near-black canvas, neutral alpha ink, restraint, no decorative color. One primary action per view. Left-align text. It lives in `app/effect-home/` (Model, Messages, update, view, Commands as `Command.Service`, fetch lifecycle in `fetch-machine.ts` via `@typeonce/effect-machine`); `app/client/entry.ts` mounts it with `BrowserHost.mount`.
+- Keep the dark theme (`<html lang="en" data-bs-theme="dark">` in `index.html`) and the Geist Pixel Variable typeface (`--bs-body-font-family` in `app/app.css`).
+- Layout with Bootstrap 5.3 component and utility classes only. No custom CSS beyond the Bootstrap import, the font variable, and the dark palette variables.
 
 ## Effect
 

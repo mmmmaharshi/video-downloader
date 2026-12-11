@@ -18,6 +18,7 @@
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@dec1ca9",
     "@fontsource-variable/geist-pixel": "^5.3.1",
     "@typeonce/effect-machine": "0.47.1",
+    "bootstrap": "5.3.9",
     "effect": "4.1.4",
     "gifenc": "^1.0.3"
   },
@@ -26,7 +27,6 @@
     "@gdp-ts/core": "^0.1.0",
     "@interfere/landmines": "0.1.1",
     "@shadcn/lint": "^0.2.1",
-    "@tailwindcss/vite": "^4.2.2",
     "@types/bun": "^1.4.3",
     "@types/node": "^22",
     "cf": "^1.0.0-rc.4",
@@ -37,7 +37,6 @@
     "oxfmt": "^0.71.0",
     "oxlint": "^1.95.0",
     "oxlint-plugin-react-doctor": "^0.9.23",
-    "tailwindcss": "^4.2.2",
     "typescript": "^5.9.3",
     "ultracite": "8.3.1",
     "vite": "^8.0.3",

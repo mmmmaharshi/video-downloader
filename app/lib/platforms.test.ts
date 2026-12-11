@@ -92,8 +92,8 @@ describe("client boundary", () => {
 });
 
 describe("styling surface", () => {
-  // Every visual rule lives in a Tailwind utility, so new CSS
-  // means a decision someone should make on purpose.
+  // Every visual rule is a Bootstrap class or a variable in app.css, so a new
+  // stylesheet means a decision someone should make on purpose.
   test("app.css is the only stylesheet under app/", async () => {
     const entries = await readdir(APP_DIR, { recursive: true });
 

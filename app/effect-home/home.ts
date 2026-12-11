@@ -71,7 +71,7 @@ const statusText = (model: HomeModel): string => {
   return "Paste a public video link. Fetch it, then download the file.";
 };
 
-const MEDIA_CLASS = "img-fluid rounded mb-3";
+const MEDIA_CLASS = "img-fluid rounded";
 
 const DOWNLOAD_CLASS = "btn btn-outline-light";
 
@@ -225,11 +225,15 @@ const homeView = HomeDef.view((h, model) => {
         .class("card h-100")
         .children(
           h.div
-            .class("card-body")
+            .class("card-header")
             .children(
-              h.h2.class("card-title h5 fw-medium mb-1").children(heading),
-              h.p.class(`card-text small ${MUTED_CLASS} mb-2`).children(detail),
-              previewView(asset),
+              h.h2.class("h5 fw-medium mb-1").children(heading),
+              h.p.class(`small ${MUTED_CLASS} mb-0`).children(detail)
+            ),
+          h.div.class("card-body").children(previewView(asset)),
+          h.div
+            .class("card-footer")
+            .children(
               h.div
                 .class("d-flex flex-wrap align-items-center gap-2")
                 .children(

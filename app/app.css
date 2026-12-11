@@ -20,6 +20,7 @@
 /* A card is a surface above the canvas, never a shadow. */
 .card {
   --bs-card-bg: #111;
+  --bs-card-cap-bg: transparent;
 }
 
 /* Controls are labels too: 500, not the body weight. */

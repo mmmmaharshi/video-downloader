@@ -4,6 +4,8 @@
 - Question the premise once, up front, when a simpler or sturdier path exists; then do what is chosen. Silence means the requested path is the best one found.
 - Analyze thoroughly, then recommend one option with its evidence. Do not hand back menus, and do not hedge.
 - Follow the `$coding-standards` skill for every code change, review, and architectural decision in this repository.
+- For any code search that needs syntax or structure, use ast-grep. Use text search only when the user asks for it.
+- Use the `cyclomatic-complexity` skill on every code change.
 - Use Bun (https://bun.sh/llms.txt) as the runtime and package manager for this project.
 - The stack is mid-migration to AFE on Cloudflare (see `docs/adr/0003-afe-on-cloudflare-with-scandinavian-ui.md`). Do not reintroduce the pieces ADR-0003 retires.
 

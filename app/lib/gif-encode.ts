@@ -1,9 +1,12 @@
 // Module: GifEncode — turn a video into a GIF in the browser.
-// A <video> seeks to each frame time, each square frame is drawn to a canvas,
-// and gifenc quantizes it. No worker: the button stays busy while it runs.
+// Capture the clip once by playing it at 2x, then encode every preset from the
+// captured frames with one shared palette. No per-frame seeking, no per-frame
+// quantization: the two costs that dominated the old path.
 
 import { GIFEncoder, applyPalette, quantize } from "gifenc";
 
+const CAPTURE_SIZE = 512;
+const CAPTURE_FPS = 15;
 const MAX_SECONDS = 4;
 const MAX_KILOBYTES = 500;
 const MAX_BYTES = MAX_KILOBYTES * 1000;
@@ -56,7 +59,6 @@ const loadVideo = (src: string): Promise<HTMLVideoElement> => {
 const seek = (video: HTMLVideoElement, time: number): Promise<void> =>
   // eslint-disable-next-line promise/avoid-new -- seek events have no awaitable form; the promise only bridges them
   new Promise((resolve, reject) => {
-    // A seek to the current time fires no seeked event.
     if (Math.abs(video.currentTime - time) < 0.001 && video.readyState >= 2) {
       resolve();
 
@@ -83,6 +85,18 @@ const seek = (video: HTMLVideoElement, time: number): Promise<void> =>
     video.currentTime = time;
   });
 
+const contextOf = (
+  canvas: OffscreenCanvas
+): OffscreenCanvasRenderingContext2D => {
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+
+  if (context === null) {
+    throw new Error("The canvas is unavailable.");
+  }
+
+  return context;
+};
+
 const drawSquare = (
   context: OffscreenCanvasRenderingContext2D,
   video: HTMLVideoElement,
@@ -100,6 +114,158 @@ const drawSquare = (
     0,
     size,
     size
+  );
+};
+
+// Play the clip at 2x and take the presented frames at the capture rate. This
+// decodes in order, so the browser never pays a keyframe seek per frame.
+const capturePlayback = async (
+  video: HTMLVideoElement,
+  count: number
+): Promise<ImageData[]> => {
+  const context = contextOf(new OffscreenCanvas(CAPTURE_SIZE, CAPTURE_SIZE));
+  const frames: ImageData[] = [];
+  const targets = Array.from({ length: count }, (_, i) => i / CAPTURE_FPS);
+
+  video.playbackRate = 2;
+
+  // eslint-disable-next-line promise/avoid-new -- playback has no awaitable form; the promise only bridges the frame callbacks
+  await new Promise<void>((resolve) => {
+    let next = 0;
+    let settled = false;
+
+    const finish = (): void => {
+      if (settled) {
+        return;
+      }
+
+      settled = true;
+      video.pause();
+      resolve();
+    };
+
+    const onFrame = (_now: number, metadata: { mediaTime: number }): void => {
+      if (settled) {
+        return;
+      }
+
+      while (
+        next < targets.length &&
+        metadata.mediaTime >= targets[next] - 0.001
+      ) {
+        drawSquare(context, video, CAPTURE_SIZE);
+        frames.push(context.getImageData(0, 0, CAPTURE_SIZE, CAPTURE_SIZE));
+        next += 1;
+      }
+
+      if (next >= targets.length) {
+        finish();
+
+        return;
+      }
+
+      video.requestVideoFrameCallback(onFrame);
+    };
+
+    video.addEventListener("ended", finish, { once: true });
+    video.requestVideoFrameCallback(onFrame);
+    video.play().catch(finish);
+  });
+
+  return frames;
+};
+
+const captureSeek = async (
+  video: HTMLVideoElement,
+  count: number
+): Promise<ImageData[]> => {
+  const context = contextOf(new OffscreenCanvas(CAPTURE_SIZE, CAPTURE_SIZE));
+  const frames: ImageData[] = [];
+
+  for (let index = 0; index < count; index += 1) {
+    // eslint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- frames must come out in time order
+    await seek(video, index / CAPTURE_FPS);
+    drawSquare(context, video, CAPTURE_SIZE);
+    frames.push(context.getImageData(0, 0, CAPTURE_SIZE, CAPTURE_SIZE));
+  }
+
+  return frames;
+};
+
+const captureFrames = async (
+  video: HTMLVideoElement,
+  count: number
+): Promise<ImageData[]> => {
+  const frames: ImageData[] = await withTimeout(
+    capturePlayback(video, count),
+    "The video stopped responding."
+  ).catch(() => []);
+
+  if (frames.length >= Math.ceil(count * 0.8)) {
+    const last = frames.at(-1);
+
+    if (last !== undefined) {
+      while (frames.length < count) {
+        frames.push(last);
+      }
+    }
+
+    return frames;
+  }
+
+  video.pause();
+  video.playbackRate = 1;
+
+  return captureSeek(video, count);
+};
+
+const scaleFrames = (frames: ImageData[], size: number): ImageData[] => {
+  if (size === CAPTURE_SIZE) {
+    return frames;
+  }
+
+  const source = new OffscreenCanvas(CAPTURE_SIZE, CAPTURE_SIZE);
+  const sourceContext = contextOf(source);
+  const target = new OffscreenCanvas(size, size);
+  const targetContext = contextOf(target);
+
+  return frames.map((frame) => {
+    sourceContext.putImageData(frame, 0, 0);
+    targetContext.drawImage(source, 0, 0, size, size);
+
+    return targetContext.getImageData(0, 0, size, size);
+  });
+};
+
+// One palette for the whole clip: sample spread frames, quantize once. A fixed
+// palette makes applyPalette the only per-frame cost.
+const sharedPalette = (frames: ImageData[], size: number) => {
+  const step = Math.max(1, Math.floor(frames.length / 8));
+  const sample = frames.filter((_, index) => index % step === 0).slice(0, 8);
+  const side = 96;
+  const strip = new OffscreenCanvas(side, side * sample.length);
+  const stripContext = contextOf(strip);
+  const source = new OffscreenCanvas(size, size);
+  const sourceContext = contextOf(source);
+
+  for (const [index, frame] of sample.entries()) {
+    sourceContext.putImageData(frame, 0, 0);
+    stripContext.drawImage(
+      source,
+      0,
+      0,
+      side,
+      side,
+      0,
+      index * side,
+      side,
+      side
+    );
+  }
+
+  return quantize(
+    stripContext.getImageData(0, 0, side, side * sample.length).data,
+    COLORS
   );
 };
 
@@ -132,35 +298,31 @@ export const cutToBudget = (
   return { bytes: cut, frames };
 };
 
-const encodeUnderBudget = async (
-  video: HTMLVideoElement,
+const encodePreset = (
+  captured: ImageData[],
   preset: (typeof PRESETS)[number],
   frameCount: number
-): Promise<{ bytes: Uint8Array<ArrayBuffer>; frames: number } | null> => {
-  const { fps, size } = preset;
-  const canvas = new OffscreenCanvas(size, size);
-  const context = canvas.getContext("2d", { willReadFrequently: true });
+): { bytes: Uint8Array<ArrayBuffer>; frames: number } | null => {
+  const step = CAPTURE_FPS / preset.fps;
 
-  if (context === null) {
-    throw new Error("The canvas is unavailable.");
-  }
+  const picked = Array.from(
+    { length: frameCount },
+    (_, index) =>
+      captured[Math.min(captured.length - 1, Math.round(index * step))]
+  );
 
+  const frames = scaleFrames(picked, preset.size);
+  const palette = sharedPalette(frames, preset.size);
   const gif = GIFEncoder();
   const ends: number[] = [];
 
-  for (let frame = 0; frame < frameCount; frame += 1) {
-    // eslint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- frames must come out in time order
-    await withTimeout(
-      seek(video, frame / fps),
-      "The video stopped responding."
-    );
-    drawSquare(context, video, size);
+  for (const frame of frames) {
+    const index = applyPalette(frame.data, palette);
 
-    const { data } = context.getImageData(0, 0, size, size);
-    const palette = quantize(data, COLORS);
-    const index = applyPalette(data, palette);
-
-    gif.writeFrame(index, size, size, { delay: 1000 / fps, palette });
+    gif.writeFrame(index, preset.size, preset.size, {
+      delay: 1000 / preset.fps,
+      palette,
+    });
 
     const end = gif.bytes().length;
 
@@ -192,6 +354,11 @@ export const videoToGif = async (src: string): Promise<Blob> => {
     throw new Error("The video has no readable size.");
   }
 
+  const captured = await captureFrames(
+    video,
+    Math.max(1, Math.round(duration * CAPTURE_FPS))
+  );
+
   let best: { bytes: Uint8Array<ArrayBuffer>; score: number } | null = null;
 
   for (const preset of PRESETS) {
@@ -203,8 +370,7 @@ export const videoToGif = async (src: string): Promise<Blob> => {
       break;
     }
 
-    // eslint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- each attempt must finish before the next reads the same video
-    const candidate = await encodeUnderBudget(video, preset, frameCount);
+    const candidate = encodePreset(captured, preset, frameCount);
 
     if (candidate !== null) {
       const score = preset.size * candidate.frames;

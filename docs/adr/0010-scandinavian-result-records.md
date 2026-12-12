@@ -1,6 +1,6 @@
 # ADR-0010: Scandinavian pass on the result records
 
-Status: accepted
+Status: superseded by ADR-0011 (cards) and ADR-0012 (actions).
 
 ## Context
 

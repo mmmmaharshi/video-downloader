@@ -14,7 +14,7 @@
 - HeroUI is retired from routes: no HeroUI import remains (styles import removed with the old home). Do not reintroduce it.
 - Home UI is Effect UI on Bootstrap 5.3 with the `$scandinavian-design` system: near-black neutral canvas, alpha-white ink, one accent on the primary action, restraint, no decorative color. Keep the stock Bootstrap components. One primary action per view. It lives in `app/effect-home/` (Model, Messages, update, view, Commands as `Command.Service`, fetch lifecycle in `fetch-machine.ts` via `@typeonce/effect-machine`); `app/client/entry.ts` mounts it with `BrowserHost.mount`.
 - Keep Bootstrap's dark color mode (`<html lang="en" data-bs-theme="dark">`), the Goeist Sans typeface (`goeist/sans.css`, `--bs-body-font-family`), and the neutral tokens in `app/app.css`.
-- Layout with Bootstrap component and utility classes only. Custom CSS is limited to the Bootstrap import and the Scandinavian color tokens. Do not add tinted neutrals, gradients, shadows, or a second accent.
+- Layout with Bootstrap component and utility classes only. Custom CSS is limited to the Bootstrap and Goeist imports, the Scandinavian color tokens, and two component variables in `app.css`: the card surface and the button weight. Do not add tinted neutrals, gradients, shadows, or a second accent.
 
 ## Effect
 

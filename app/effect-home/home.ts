@@ -336,15 +336,20 @@ const HomeNoDeps = HomeDef.make({
         notice: "",
       }).run(ConvertGif.make({ downloadHref: asset.downloadHref, videoUrl }));
     },
-    FailedConvertGif: ($, { message, videoUrl }) =>
-      $.evolve({
+    FailedConvertGif: ($, { message, videoUrl }) => {
+      if (!$.model.assets.some((asset) => asset.videoUrl === videoUrl)) {
+        return $.model;
+      }
+
+      return $.evolve({
         conversions: withConversion(
           $.model.conversions,
           videoUrl,
           GifConversion.Failure()
         ),
         notice: `Could not make a GIF: ${message}`,
-      }),
+      });
+    },
     LoadedResolution: ($) => {
       const { resolution } = $.queries;
 
@@ -354,14 +359,20 @@ const HomeNoDeps = HomeDef.make({
             ? $.model.fetch.url
             : $.model.url.trim();
 
+        const urls = new Set(resolution.value.map((asset) => asset.videoUrl));
+
+        const kept = Object.fromEntries(
+          Object.entries($.model.conversions).filter(([videoUrl]) =>
+            urls.has(videoUrl)
+          )
+        );
+
         const pending = resolution.value.filter(
-          (asset) =>
-            asset.gif === "video" &&
-            $.model.conversions[asset.videoUrl] === undefined
+          (asset) => asset.gif === "video" && kept[asset.videoUrl] === undefined
         );
 
         const conversions = {
-          ...$.model.conversions,
+          ...kept,
           ...Object.fromEntries(
             pending.map((asset) => [asset.videoUrl, GifConversion.Converting()])
           ),
@@ -414,19 +425,25 @@ const HomeNoDeps = HomeDef.make({
       // Loading enables the resolve query; the cache answers fresh entries
       // itself and refetches stale ones, so update issues no Command.
       return $.evolve({
+        conversions: {},
         error: "",
         fetch: HomeFetch.Loading({ url }),
         notice: "",
       });
     },
-    SucceededConvertGif: ($, { gifUrl, videoUrl }) =>
-      $.evolve({
+    SucceededConvertGif: ($, { gifUrl, videoUrl }) => {
+      if (!$.model.assets.some((asset) => asset.videoUrl === videoUrl)) {
+        return $.model;
+      }
+
+      return $.evolve({
         conversions: withConversion(
           $.model.conversions,
           videoUrl,
           GifConversion.Ready({ url: gifUrl })
         ),
-      }),
+      });
+    },
   },
   view: homeView,
 });

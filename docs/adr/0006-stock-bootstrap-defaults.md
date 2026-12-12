@@ -1,6 +1,6 @@
 # ADR-0006: Stock Bootstrap defaults replace the themed palette
 
-Status: accepted
+Status: superseded by ADR-0007 (dark color mode).
 
 ## Context
 

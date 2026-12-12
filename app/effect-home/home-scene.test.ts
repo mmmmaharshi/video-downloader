@@ -2,7 +2,6 @@
 // Conversion states are plain model data here; the encoder runs behind a
 // Command and its transitions are covered by the story test.
 import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
-import { Locator } from "@effect/ui/testing";
 import { Effect } from "effect";
 import { describe, test } from "vitest";
 
@@ -65,7 +64,9 @@ describe("effect-home scene", () => {
       })
         .expect(HtmlLocator.role("status"))
         .toHaveText("Making GIF…");
-      s.expect(Locator.attr("class", "card h-100")).toBeAbsent();
+      s.expect(
+        HtmlLocator.role("link", { name: "Download video" })
+      ).toBeAbsent();
     }));
 
   test("a failed conversion keeps the make button and shows the notice", () =>

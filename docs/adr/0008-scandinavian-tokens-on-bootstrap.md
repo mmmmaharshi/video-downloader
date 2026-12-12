@@ -1,6 +1,6 @@
 # ADR-0008: Scandinavian tokens on stock Bootstrap
 
-Status: accepted
+Status: accepted; amended by ADR-0009 (typeface) and ADR-0012 (component variables and actions).
 
 ## Context
 

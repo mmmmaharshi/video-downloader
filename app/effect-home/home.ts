@@ -270,9 +270,26 @@ const homeView = HomeDef.view((h, model) => {
   };
 
   return h.div.class("vbg-shell").children(
+    h.a
+      .class("vbg-skip-link")
+      .attr("href", "#main")
+      .children("Skip to content"),
     h.header
       .class("vbg-header")
       .children(
+        h.div
+          .class("vbg-masthead")
+          .children(
+            h.span
+              .class("vbg-identity")
+              .children(
+                h.span
+                  .class("vbg-wordmark")
+                  .attr("role", "img")
+                  .attr("aria-label", "Vercel")
+              ),
+            h.div.class("vbg-document-meta").children("download.maharshi.work")
+          ),
         h.h1.class("vbg-title").children("Video downloader"),
         h.p
           .class("vbg-lede")
@@ -280,61 +297,73 @@ const homeView = HomeDef.view((h, model) => {
             "Paste a public video link. Fetch it, then download the file."
           )
       ),
-    h.main.class("vbg-custom-main").children(
-      h.section.class("vbg-section").children(
-        h.form
-          .on("submit", HomeMessage.SubmittedForm())
-          .class("vbg-custom-tool")
-          .children(
-            h.div.class("vbg-custom-form-row").children(
-              h.div.class("vbg-custom-field").children(
-                h.div.class("vbg-field").children(
-                  h.label
-                    .class("vbg-label")
-                    .attr("for", "url")
-                    .children("Video link"),
-                  h.input
-                    .attr("id", "url")
-                    .attr("type", "text")
-                    .attr("name", "url")
-                    .attr("autocapitalize", "none")
-                    .attr("autocomplete", "off")
-                    .attr("placeholder", "Paste any video link")
-                    .attr("spellcheck", "false")
-                    .value(model.url)
-                    .on("input", ({ value }) =>
-                      HomeMessage.ChangedUrl({ value })
-                    )
-                    .disabled(busy)
-                )
+    h.main
+      .class("vbg-custom-main")
+      .attr("id", "main")
+      .children(
+        h.section.class("vbg-section").children(
+          h.form
+            .on("submit", HomeMessage.SubmittedForm())
+            .class("vbg-custom-tool")
+            .children(
+              h.div.class("vbg-custom-form-row").children(
+                h.div.class("vbg-custom-field").children(
+                  h.div.class("vbg-field").children(
+                    h.label
+                      .class("vbg-label")
+                      .attr("for", "url")
+                      .children("Video link"),
+                    h.input
+                      .attr("id", "url")
+                      .attr("type", "text")
+                      .attr("name", "url")
+                      .attr("autocapitalize", "none")
+                      .attr("autocomplete", "off")
+                      .attr("placeholder", "Paste any video link")
+                      .attr("spellcheck", "false")
+                      .value(model.url)
+                      .on("input", ({ value }) =>
+                        HomeMessage.ChangedUrl({ value })
+                      )
+                      .disabled(busy)
+                  )
+                ),
+                h.button
+                  .attr("type", "submit")
+                  .disabled(busy)
+                  .class(BUTTON_CLASS)
+                  .attr(VARIANT, PRIMARY)
+                  .children("Fetch")
               ),
-              h.button
-                .attr("type", "submit")
-                .disabled(busy)
-                .class(BUTTON_CLASS)
-                .attr(VARIANT, PRIMARY)
-                .children("Fetch")
+              h.p
+                .attr("role", "status")
+                .class(model.fetch._tag === "Failed" ? "vbg-error" : "vbg-meta")
+                .children(statusText(model))
+            )
+        ),
+        model.fetch._tag === "Ready" &&
+          model.assets.length > 0 &&
+          h.section
+            .class("vbg-section")
+            .children(
+              h.ul
+                .class("vbg-custom-results")
+                .children(
+                  model.assets.map((asset, index) => assetView(asset, index))
+                )
             ),
-            h.p
-              .attr("role", "status")
-              .class(model.fetch._tag === "Failed" ? "vbg-error" : "vbg-meta")
-              .children(statusText(model))
-          )
+        model.notice !== "" &&
+          h.p.attr("role", "alert").class("vbg-error").children(model.notice)
       ),
-      model.fetch._tag === "Ready" &&
-        model.assets.length > 0 &&
-        h.section
-          .class("vbg-section")
-          .children(
-            h.ul
-              .class("vbg-custom-results")
-              .children(
-                model.assets.map((asset, index) => assetView(asset, index))
-              )
-          ),
-      model.notice !== "" &&
-        h.p.attr("role", "alert").class("vbg-error").children(model.notice)
-    )
+    h.footer
+      .class("vbg-footer")
+      .children(
+        h.span
+          .class("vbg-logo")
+          .attr("role", "img")
+          .attr("aria-label", "Vercel"),
+        h.span.children("Video downloader")
+      )
   );
 });
 

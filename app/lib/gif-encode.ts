@@ -91,7 +91,7 @@ const contextOf = (
   const context = canvas.getContext("2d", { willReadFrequently: true });
 
   if (context === null) {
-    throw new Error("The canvas is unavailable.");
+    throw new Error("This browser cannot prepare the GIF.");
   }
 
   return context;

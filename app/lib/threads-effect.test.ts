@@ -21,7 +21,7 @@ describe("threads-effect", () => {
       toThrownError({ _tag: "ThreadsGuardBlocked" as const }).message
     ).toBe("Only public links are supported.");
     expect(toThrownError({ _tag: "ThreadsUnresolved" as const }).message).toBe(
-      "Could not resolve this link. Check the URL."
+      "Could not find this link. Check the URL."
     );
   });
 });

@@ -18,7 +18,7 @@ describe("loom-effect", () => {
       toThrownError({ _tag: "LoomTooManyRedirects" as const }).message
     ).toBe("This link redirects too many times.");
     expect(toThrownError({ _tag: "LoomUnresolved" as const }).message).toBe(
-      "Could not resolve this link. Check the URL."
+      "Could not find this link. Check the URL."
     );
   });
 });

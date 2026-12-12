@@ -1437,7 +1437,7 @@ describe("resolve — direct links", () => {
           throw new Error("ENOTFOUND");
         },
       })
-    ).rejects.toThrow("Could not resolve");
+    ).rejects.toThrow("Could not find this link");
   });
 
   test("follows a redirect to a public host", async () => {

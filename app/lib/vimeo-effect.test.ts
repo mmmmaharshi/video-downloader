@@ -64,7 +64,7 @@ describe("vimeo-effect", () => {
       "Only public links are supported."
     );
     expect(toThrownError({ _tag: "VimeoUnresolved" as const }).message).toBe(
-      "Could not resolve this link. Check the URL."
+      "Could not find this link. Check the URL."
     );
   });
 });

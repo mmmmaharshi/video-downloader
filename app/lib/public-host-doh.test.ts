@@ -75,6 +75,6 @@ describe("dohLookup", () => {
       resolvePublicAddresses("https://example.com/v.mp4", (host) =>
         dohLookup(host, dohDown)
       )
-    ).rejects.toThrow("Could not resolve");
+    ).rejects.toThrow("Could not find this link");
   });
 });

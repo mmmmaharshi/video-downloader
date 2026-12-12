@@ -71,7 +71,7 @@ describe("generic-effect", () => {
       toThrownError({ _tag: "GenericGuardBlocked" as const }).message
     ).toBe("Only public links are supported.");
     expect(toThrownError({ _tag: "GenericUnresolved" as const }).message).toBe(
-      "Could not resolve this link. Check the URL."
+      "Could not find this link. Check the URL."
     );
   });
 });

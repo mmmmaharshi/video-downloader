@@ -18,7 +18,7 @@ describe("facebook-effect", () => {
       toThrownError({ _tag: "FacebookTooManyRedirects" as const }).message
     ).toBe("This link redirects too many times.");
     expect(toThrownError({ _tag: "FacebookUnresolved" as const }).message).toBe(
-      "Could not resolve this link. Check the URL."
+      "Could not find this link. Check the URL."
     );
     expect(
       toThrownError({ _tag: "FacebookUpstream", status: 500 } as const).message

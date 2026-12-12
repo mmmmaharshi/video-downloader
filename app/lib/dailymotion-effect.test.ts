@@ -85,6 +85,6 @@ describe("dailymotion-effect", () => {
     ).toBe("Only public links are supported.");
     expect(
       toThrownError({ _tag: "DailymotionUnresolved" as const }).message
-    ).toBe("Could not resolve this link. Check the URL.");
+    ).toBe("Could not find this link. Check the URL.");
   });
 });

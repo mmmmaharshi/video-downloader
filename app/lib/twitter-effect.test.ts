@@ -18,7 +18,7 @@ describe("twitter-effect", () => {
       toThrownError({ _tag: "TwitterGuardBlocked" as const }).message
     ).toBe("Only public links are supported.");
     expect(toThrownError({ _tag: "TwitterUnresolved" as const }).message).toBe(
-      "Could not resolve this link. Check the URL."
+      "Could not find this link. Check the URL."
     );
   });
 });

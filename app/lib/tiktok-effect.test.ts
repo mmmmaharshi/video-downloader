@@ -24,7 +24,7 @@ describe("tiktok-effect", () => {
       "Only public links are supported."
     );
     expect(toThrownError({ _tag: "TikTokUnresolved" as const }).message).toBe(
-      "Could not resolve this link. Check the URL."
+      "Could not find this link. Check the URL."
     );
   });
 });

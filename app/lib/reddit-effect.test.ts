@@ -49,7 +49,7 @@ describe("reddit-effect", () => {
       "Only public links are supported."
     );
     expect(toThrownError({ _tag: "RedditUnresolved" as const }).message).toBe(
-      "Could not resolve this link. Check the URL."
+      "Could not find this link. Check the URL."
     );
   });
 });

@@ -35,7 +35,7 @@ describe("rumble-effect", () => {
 
     expect(error._tag).toBe("RumbleUnresolved");
     expect(rumbleErrorMessage(error)).toBe(
-      "Could not resolve this link. Check the URL."
+      "Could not find this link. Check the URL."
     );
   });
 

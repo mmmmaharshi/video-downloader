@@ -159,7 +159,7 @@ const isBlockedAddress = (addr: string): boolean => {
 export const GUARD_BLOCKED_MESSAGE = "Only public links are supported.";
 
 export const GUARD_UNRESOLVED_MESSAGE =
-  "Could not resolve this link. Check the URL.";
+  "Could not find this link. Check the URL.";
 
 // One guard decision, expressed as data so both the throwing seam and the
 // Effect programs read the same policy instead of keeping a copy each.

@@ -31,7 +31,9 @@ export class ConvertGif extends Command.Service<ConvertGif>()(
   static readonly layer = this.toLayer(({ downloadHref, videoUrl }) =>
     Effect.tryPromise({
       catch: (cause) =>
-        cause instanceof Error ? cause.message : "Conversion failed.",
+        cause instanceof Error
+          ? cause.message
+          : "The browser stopped the conversion.",
       try: async () => {
         const blob = await videoToGif(downloadHref);
 

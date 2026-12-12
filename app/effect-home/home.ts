@@ -89,6 +89,22 @@ const statusText = (model: HomeModel): string => {
   return "";
 };
 
+const PLATFORM_LABELS: Record<Asset["platform"], string> = {
+  dailymotion: "Dailymotion",
+  direct: "Direct link",
+  facebook: "Facebook",
+  instagram: "Instagram",
+  loom: "Loom",
+  reddit: "Reddit",
+  rumble: "Rumble",
+  streamable: "Streamable",
+  threads: "Threads",
+  tiktok: "TikTok",
+  twitter: "X",
+  vimeo: "Vimeo",
+  youtube: "YouTube",
+};
+
 const BUTTON_CLASS = "vbg-button";
 
 const VARIANT = "data-variant";
@@ -247,7 +263,7 @@ const homeView = HomeDef.view((h, model) => {
     const heading =
       asset.title ?? (model.assets.length > 1 ? `Video ${index + 1}` : "Video");
 
-    const detail = [asset.platform, asset.label]
+    const detail = [PLATFORM_LABELS[asset.platform], asset.label]
       .filter((part) => part !== undefined)
       .join(" · ");
 
@@ -308,7 +324,7 @@ const homeView = HomeDef.view((h, model) => {
                       .attr("name", "url")
                       .attr("autocapitalize", "none")
                       .attr("autocomplete", "off")
-                      .attr("placeholder", "Paste any video link")
+                      .attr("placeholder", "Paste a public video link")
                       .attr("spellcheck", "false")
                       .value(model.url)
                       .on("input", ({ value }) =>

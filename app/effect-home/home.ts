@@ -163,14 +163,11 @@ const homeView = HomeDef.view((h, model) => {
       : attrs.attr("poster", asset.thumbnail);
   };
 
-  const downloadControl = (asset: Asset) => {
-    const suffix = asset.label === undefined ? "" : ` ${asset.label}`;
-
-    return h.a
+  const downloadControl = (asset: Asset) =>
+    h.a
       .attr("href", asset.downloadHref)
       .class(DOWNLOAD_CLASS)
-      .children(`Download${suffix}`);
-  };
+      .children("Download video");
 
   const gifDownloadControl = (asset: Asset) => {
     const conversion = model.conversions[asset.videoUrl];

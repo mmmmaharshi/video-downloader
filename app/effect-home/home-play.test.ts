@@ -75,7 +75,7 @@ test("home fetches, renders, and links the download", () =>
       .expect(Locator.text("Rick Astley - Never Gonna Give You Up"))
       .toExist();
     yield* play
-      .expect(HtmlLocator.role("link", { name: "Download 720p" }))
+      .expect(HtmlLocator.role("link", { name: "Download video" }))
       .toHaveAttribute("href", canned.downloadHref);
 
     expect(play.root.pending()).toEqual([]);
@@ -91,7 +91,7 @@ test("a GIF file shows the three native copy steps", () =>
       .expect(HtmlLocator.role("img", { name: "GIF preview" }))
       .toHaveAttribute("src", gifFile.videoUrl);
     yield* play
-      .expect(HtmlLocator.role("link", { name: "Download" }))
+      .expect(HtmlLocator.role("link", { name: "Download video" }))
       .toHaveAttribute("href", gifFile.downloadHref);
 
     yield* play.expect(Locator.text(COPY_STEPS[0], { exact: true })).toExist();

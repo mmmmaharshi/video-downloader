@@ -64,6 +64,8 @@ describe("effect-home scene", () => {
       })
         .expect(HtmlLocator.role("status"))
         .toHaveText("Making GIF…");
+      s.expect(HtmlLocator.label("Video link")).toBeDisabled();
+      s.expect(HtmlLocator.role("button", { name: "Fetch" })).toBeDisabled();
       s.expect(
         HtmlLocator.role("link", { name: "Download video" })
       ).toBeAbsent();

@@ -109,6 +109,15 @@ const GIF_COPY_STEPS = [
 const homeView = HomeDef.view((h, model) => {
   const loading = model.fetch._tag === "Loading";
 
+  const converting = Object.values(model.conversions).some(
+    (conversion) => conversion._tag === "Converting"
+  );
+
+  const busy = loading || converting;
+
+  const lockClass = (base: string): string =>
+    busy ? `${base} disabled` : base;
+
   const gifCopyHint = () =>
     h.ol
       .class("small text-body-secondary mt-2 mb-0 ps-3")
@@ -171,11 +180,16 @@ const homeView = HomeDef.view((h, model) => {
       : attrs.attr("poster", asset.thumbnail);
   };
 
-  const downloadControl = (asset: Asset) =>
-    h.a
+  const downloadControl = (asset: Asset) => {
+    const link = h.a
       .attr("href", asset.downloadHref)
-      .class(DOWNLOAD_CLASS)
+      .class(lockClass(DOWNLOAD_CLASS))
       .children("Download video");
+
+    return busy
+      ? link.attr("aria-disabled", "true").attr("tabindex", "-1")
+      : link;
+  };
 
   const gifDownloadControl = (asset: Asset) => {
     const conversion = model.conversions[asset.videoUrl];
@@ -184,11 +198,15 @@ const homeView = HomeDef.view((h, model) => {
       return null;
     }
 
-    return h.a
+    const link = h.a
       .attr("href", conversion.url)
       .attr("download", gifFilename(asset))
-      .class(SECONDARY_CLASS)
+      .class(lockClass(SECONDARY_CLASS))
       .children("Download GIF");
+
+    return busy
+      ? link.attr("aria-disabled", "true").attr("tabindex", "-1")
+      : link;
   };
 
   const convertControl = (asset: Asset) => {
@@ -212,6 +230,7 @@ const homeView = HomeDef.view((h, model) => {
 
     return h.button
       .attr("type", "button")
+      .disabled(busy)
       .on("click", HomeMessage.ClickedConvertGif({ videoUrl: asset.videoUrl }))
       .class(SECONDARY_CLASS)
       .children("Make GIF");
@@ -279,6 +298,7 @@ const homeView = HomeDef.view((h, model) => {
                   .attr("aria-label", "Video link")
                   .value(model.url)
                   .on("input", ({ value }) => HomeMessage.ChangedUrl({ value }))
+                  .disabled(busy)
                   .class("form-control")
               ),
               h.div
@@ -286,7 +306,7 @@ const homeView = HomeDef.view((h, model) => {
                 .children(
                   h.button
                     .attr("type", "submit")
-                    .disabled(loading)
+                    .disabled(busy)
                     .class("btn btn-primary w-100")
                     .children("Fetch")
                 )

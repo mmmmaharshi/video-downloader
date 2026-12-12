@@ -321,8 +321,6 @@ export const videoToGif = async (src: string): Promise<Blob> => {
     Math.max(1, Math.round(duration * CAPTURE_FPS))
   );
 
-  let smallest: Uint8Array<ArrayBuffer> | null = null;
-
   for (const preset of PRESETS) {
     const frameCount = Math.max(1, Math.round(duration * preset.fps));
     const bytes = encodePreset(captured, preset, frameCount);
@@ -330,14 +328,9 @@ export const videoToGif = async (src: string): Promise<Blob> => {
     if (bytes.length <= MAX_BYTES) {
       return new Blob([bytes], { type: "image/gif" });
     }
-
-    smallest = bytes;
   }
 
-  if (smallest === null) {
-    throw new Error("Could not encode the GIF.");
-  }
-
-  // No preset fits the budget at full length. The full clip still wins.
-  return new Blob([smallest], { type: "image/gif" });
+  // The smallest preset holds any 4 s clip well under the cap. If a browser
+  // breaks that, fail rather than return a GIF WhatsApp cannot take.
+  throw new Error(`Could not fit a GIF under ${MAX_KILOBYTES} KB.`);
 };

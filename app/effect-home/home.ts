@@ -59,6 +59,14 @@ const withConversion = (
   [videoUrl]: state,
 });
 
+const startConversion = (asset: Asset) => ({
+  command: ConvertGif.make({
+    downloadHref: asset.downloadHref,
+    videoUrl: asset.videoUrl,
+  }),
+  state: GifConversion.Converting(),
+});
+
 const statusText = (model: HomeModel): string => {
   if (model.fetch._tag === "Loading") {
     return "Fetching…";
@@ -327,14 +335,12 @@ const HomeNoDeps = HomeDef.make({
         return $.model;
       }
 
+      const start = startConversion(asset);
+
       return $.evolve({
-        conversions: withConversion(
-          $.model.conversions,
-          videoUrl,
-          GifConversion.Converting()
-        ),
+        conversions: withConversion($.model.conversions, videoUrl, start.state),
         notice: "",
-      }).run(ConvertGif.make({ downloadHref: asset.downloadHref, videoUrl }));
+      }).run(start.command);
     },
     FailedConvertGif: ($, { message, videoUrl }) => {
       if (!$.model.assets.some((asset) => asset.videoUrl === videoUrl)) {
@@ -354,12 +360,20 @@ const HomeNoDeps = HomeDef.make({
       const { resolution } = $.queries;
 
       if (resolution._tag === "Success") {
+        const answer = resolution.value;
+
         const url =
           $.model.fetch._tag === "Loading"
             ? $.model.fetch.url
             : $.model.url.trim();
 
-        const urls = new Set(resolution.value.map((asset) => asset.videoUrl));
+        // A result for an older link can land after the user moved on.
+        if (answer.url !== url) {
+          return $.model;
+        }
+
+        const { assets } = answer;
+        const urls = new Set(assets.map((asset) => asset.videoUrl));
 
         const kept = Object.fromEntries(
           Object.entries($.model.conversions).filter(([videoUrl]) =>
@@ -367,32 +381,27 @@ const HomeNoDeps = HomeDef.make({
           )
         );
 
-        const pending = resolution.value.filter(
-          (asset) => asset.gif === "video" && kept[asset.videoUrl] === undefined
+        const starts = assets.flatMap((asset) =>
+          asset.gif === "video" && kept[asset.videoUrl] === undefined
+            ? [{ asset, ...startConversion(asset) }]
+            : []
         );
 
         const conversions = {
           ...kept,
           ...Object.fromEntries(
-            pending.map((asset) => [asset.videoUrl, GifConversion.Converting()])
+            starts.map(({ asset, state }) => [asset.videoUrl, state])
           ),
         };
 
         const fields = {
-          ...applyResolved(resolution.value, url),
+          ...applyResolved(assets, url),
           conversions,
         };
 
-        return pending.length === 0
+        return starts.length === 0
           ? $.evolve(fields)
-          : $.evolve(fields).run(
-              ...pending.map((asset) =>
-                ConvertGif.make({
-                  downloadHref: asset.downloadHref,
-                  videoUrl: asset.videoUrl,
-                })
-              )
-            );
+          : $.evolve(fields).run(...starts.map(({ command }) => command));
       }
 
       if (resolution._tag === "Failure") {

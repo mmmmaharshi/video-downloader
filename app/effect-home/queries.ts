@@ -14,7 +14,10 @@ export class SearchResolve extends Query.Service<SearchResolve>()(
   "home/SearchResolve",
   {
     args: { url: Schema.String },
-    success: Schema.Array(resolvedAssetSchema),
+    success: Schema.Struct({
+      assets: Schema.Array(resolvedAssetSchema),
+      url: Schema.String,
+    }),
     error: Schema.String,
     staleTime: FRESH_MS,
   }
@@ -43,7 +46,7 @@ export class SearchResolve extends Query.Service<SearchResolve>()(
         return yield* Effect.fail(decoded.error);
       }
 
-      return decoded.assets;
+      return { assets: decoded.assets, url };
     })
   );
 }

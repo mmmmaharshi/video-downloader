@@ -93,7 +93,7 @@ describe("effect-home", () => {
         query: "home/SearchResolve",
       });
 
-      s.loaded("resolution", []);
+      s.loaded("resolution", { assets: [], url: "https://youtu.be/x" });
 
       expect(s.model.fetch).toEqual(
         HomeFetch.Ready({ url: "https://youtu.be/x" })
@@ -107,7 +107,7 @@ describe("effect-home", () => {
         fetch: HomeFetch.Loading({ url: "https://youtu.be/x" }),
         url: "https://youtu.be/x",
       })
-        .loaded("resolution", [asset])
+        .loaded("resolution", { assets: [asset], url: "https://youtu.be/x" })
         .expectNone();
 
       expect(s.model.fetch).toEqual(
@@ -123,7 +123,10 @@ describe("effect-home", () => {
         fetch: HomeFetch.Loading({ url: videoGif.sourceUrl }),
         url: videoGif.sourceUrl,
       })
-        .loaded("resolution", [videoGif])
+        .loaded("resolution", {
+          assets: [videoGif],
+          url: videoGif.sourceUrl,
+        })
         .expectExact(
           ConvertGif.make({
             downloadHref: videoGif.downloadHref,
@@ -145,6 +148,25 @@ describe("effect-home", () => {
 
       expect(s.model.conversions[videoGif.videoUrl]).toEqual(
         GifConversion.Ready({ url: "blob:auto" })
+      );
+    }));
+
+  test("an answer for an older link is ignored", () =>
+    story((s) => {
+      s.given({
+        ...base,
+        fetch: HomeFetch.Loading({ url: "https://youtu.be/new" }),
+        url: "https://youtu.be/new",
+      })
+        .loaded("resolution", {
+          assets: [asset],
+          url: "https://youtu.be/old",
+        })
+        .expectNone();
+
+      expect(s.model.assets).toEqual([]);
+      expect(s.model.fetch).toEqual(
+        HomeFetch.Loading({ url: "https://youtu.be/new" })
       );
     }));
 
@@ -173,7 +195,7 @@ describe("effect-home", () => {
           fetch: HomeFetch.Loading({ url: "https://youtu.be/x" }),
           url: "https://youtu.be/x",
         },
-        { resolution: [asset] }
+        { resolution: { assets: [asset], url: "https://youtu.be/x" } }
       )
         .send(HomeMessage.LoadedResolution())
         .expectNone();
@@ -262,7 +284,10 @@ describe("effect-home", () => {
         query: "home/SearchResolve",
       });
 
-      s.loaded("resolution", []);
+      s.loaded("resolution", {
+        assets: [],
+        url: "https://youtu.be/other",
+      });
 
       expect(s.model.fetch).toEqual(
         HomeFetch.Ready({ url: "https://youtu.be/other" })

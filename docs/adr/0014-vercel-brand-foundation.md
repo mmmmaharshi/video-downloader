@@ -8,9 +8,9 @@ The UI must follow https://vercel.com/design.md. Bootstrap plus the Scandinavian
 
 ## Decision
 
-- Vendor the published foundation byte-identical as `app/vercel-brand.css` and load it from `app/client/entry.ts`.
+- Vendor the published foundation as `app/vercel-brand.css` and load it from `app/client/entry.ts`. The unused document-mark classes and their Vercel asset masks are removed; the used primitives, tokens, and themes are unchanged.
 - Build the home from the published primitives: `vbg-shell`, `vbg-header`, `vbg-title`, `vbg-lede`, `vbg-field`, `vbg-label`, `vbg-button`, `vbg-actions`, `vbg-meta`, `vbg-error`, `vbg-heading-20`.
-- Load Geist and Geist Mono from Google Fonts in `index.html`. The foundation sets the font tokens.
+- Load Geist from Google Fonts in `index.html`. The foundation sets the font tokens.
 - Keep page-owned layout in `app/page.css`, using only `vbg-custom-*` selectors and public `--vbg-*` tokens. Results are records separated by a hairline, not cards.
 - Follow the viewer's theme through the foundation. No theme switcher.
 - Keep an accessible shell: the `vbg-skip-link` and a quiet `vbg-footer` with the product name. This is a third-party product, so the Vercel wordmark and triangle are not used.

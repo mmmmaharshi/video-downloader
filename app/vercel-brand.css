@@ -223,7 +223,6 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
-
 @supports selector(body:has(> .vbg-report)) {
   body:has(> .vbg-report) {
     margin: 0;
@@ -239,7 +238,6 @@
 :where(.vbg-report) [hidden] {
   display: none !important;
 }
-
 @media (prefers-color-scheme: dark) {
   :where(
     .vbg-report[data-theme="auto"]:not(.light-theme):not(.dark-theme),
@@ -601,34 +599,7 @@
   + :where(h1, .vbg-title, .vbg-display) {
   margin-block-start: var(--vbg-space-3);
 }
-
-:where(.vbg-report) .vbg-masthead {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--vbg-space-3) var(--vbg-space-6);
-  align-items: first baseline;
-}
-
-/* Unknown masthead content stays readable instead of entering a narrow track. */
-:where(.vbg-report) .vbg-masthead > * {
-  grid-column: 1 / -1;
-  min-width: 0;
-}
-
 @supports selector(.vbg-masthead:has(> .vbg-identity)) {
-  :where(.vbg-report)
-    .vbg-masthead:has(> .vbg-identity):has(> .vbg-document-meta)
-    > .vbg-identity {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  :where(.vbg-report)
-    .vbg-masthead:has(> .vbg-identity):has(> .vbg-document-meta)
-    > .vbg-document-meta {
-    grid-column: 2;
-    grid-row: 1;
-  }
 }
 
 :where(.vbg-report)
@@ -638,69 +609,10 @@
   margin-block-start: clamp(32px, 4vw, 48px);
 }
 
-:where(.vbg-report) .vbg-identity {
-  display: flex;
-  min-width: max-content;
-  align-items: center;
-  gap: var(--vbg-space-2);
-  color: var(--vbg-text-primary);
-  font-size: var(--vbg-type-compact);
-  font-weight: var(--vbg-weight-medium);
-  line-height: var(--vbg-leading-compact);
-  white-space: nowrap;
-}
-
 :where(.vbg-report) .vbg-identity > :where(img, svg) {
   width: auto;
   max-width: 128px;
   height: 18px;
-}
-
-/* Remote SVG documents do not inherit currentColor through <img>. Masks do. */
-:where(.vbg-report) .vbg-wordmark,
-:where(.vbg-report) .vbg-logo {
-  display: inline-block;
-  flex: none;
-  background: currentColor;
-  -webkit-mask-position: center;
-  mask-position: center;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-size: contain;
-  mask-size: contain;
-}
-
-:where(.vbg-report) .vbg-wordmark {
-  width: 92px;
-  height: 18px;
-  -webkit-mask-image: url("https://py8fhxnkzwtsqdo9.public.blob.vercel-storage.com/p/vercel-wordmark.svg");
-  mask-image: url("https://py8fhxnkzwtsqdo9.public.blob.vercel-storage.com/p/vercel-wordmark.svg");
-}
-
-:where(.vbg-report) .vbg-logo {
-  width: 16px;
-  height: 14px;
-  -webkit-mask-image: url("https://py8fhxnkzwtsqdo9.public.blob.vercel-storage.com/p/vercel-logo.svg");
-  mask-image: url("https://py8fhxnkzwtsqdo9.public.blob.vercel-storage.com/p/vercel-logo.svg");
-}
-
-:where(.vbg-report) .vbg-document-meta {
-  display: flex;
-  min-width: 0;
-  flex-wrap: wrap;
-  align-items: first baseline;
-  justify-content: flex-end;
-  gap: var(--vbg-space-1) var(--vbg-space-4);
-  color: var(--vbg-text-secondary);
-  font-size: var(--vbg-type-label);
-  line-height: var(--vbg-leading-compact);
-}
-
-/* Semantic child elements keep the metadata role instead of body paragraph leading. */
-:where(.vbg-report) .vbg-document-meta > * {
-  margin-block: 0;
-  font-size: var(--vbg-type-label);
-  line-height: var(--vbg-leading-compact);
 }
 
 :where(.vbg-report)
@@ -1494,7 +1406,6 @@
   border: 0;
   padding-block: 0;
 }
-
 @supports selector(.vbg-decision:has(> .vbg-table-wrap:last-child)) {
   :where(.vbg-report)
     :where(.vbg-decision, .vbg-recommendation):has(
@@ -1508,7 +1419,6 @@
 :where(.vbg-report) .vbg-next-step > * {
   grid-column: 1 / -1;
 }
-
 @supports selector(.vbg-next-step:has(> :nth-child(2):last-child)) {
   :where(.vbg-report)
     .vbg-next-step:has(> :nth-child(2):last-child)
@@ -2669,7 +2579,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--vbg-space-6);
 }
-
 @supports selector(.vbg-calculator:has(> .vbg-calculator-inputs)) {
   :where(.vbg-report)
     :where(.vbg-calculator, .vbg-calculator-layout):has(
@@ -2961,7 +2870,6 @@
   overflow-wrap: normal;
   word-break: normal;
 }
-
 @supports (font-size: 1cqi) {
   :where(.vbg-report)
     :where(
@@ -3106,7 +3014,6 @@
     }
   }
 }
-
 @media (max-width: 800px) {
   @supports selector(.vbg-stat-strip:has(> :nth-child(3):last-child)) {
     :where(.vbg-report)
@@ -3147,7 +3054,6 @@
     min-block-size: calc(2 * var(--vbg-leading-compact));
   }
 }
-
 @supports (grid-template-rows: subgrid) {
   :where(.vbg-report) :is(.vbg-stat-strip, .vbg-metrics, .vbg-result-group) {
     row-gap: var(--vbg-space-2);
@@ -3208,20 +3114,7 @@
   min-width: 0;
   margin-block: 0;
 }
-
-:where(.vbg-report) .vbg-footer > .vbg-logo {
-  grid-column: 1;
-  color: var(--vbg-text-primary);
-}
-
 @supports selector(.vbg-footer:has(> :nth-child(2):last-child)) {
-  :where(.vbg-report)
-    .vbg-footer:has(> .vbg-logo:first-child):has(> :nth-child(2):last-child)
-    > :nth-child(2) {
-    grid-column: 8 / -1;
-    justify-self: end;
-    text-align: end;
-  }
 }
 
 :where(.vbg-report) select {
@@ -3279,13 +3172,11 @@
 .vbg-skip-link:focus {
   transform: translateY(0);
 }
-
 @media (min-width: 801px) and (max-width: 900px) {
   :where(.vbg-report) .vbg-stat-strip[data-count="4"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-
 @supports selector(.vbg-stat-strip:has(> .vbg-stat)) {
   @media (min-width: 801px) and (max-width: 900px) {
     :where(.vbg-report)
@@ -3294,7 +3185,6 @@
     }
   }
 }
-
 @media (min-width: 600px) and (max-width: 1000px) {
   :where(.vbg-report) :is(.vbg-header, .vbg-section, .vbg-footer, .vbg-grid) {
     grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -3331,16 +3221,9 @@
     :where(.vbg-span-6, .vbg-span-7, .vbg-span-8, .vbg-span-12) {
     grid-column: 1 / -1;
   }
-
   @supports selector(.vbg-footer:has(> :nth-child(2):last-child)) {
-    :where(.vbg-report)
-      .vbg-footer:has(> .vbg-logo:first-child):has(> :nth-child(2):last-child)
-      > :nth-child(2) {
-      grid-column: 4 / -1;
-    }
   }
 }
-
 @media (max-width: 599px) {
   :where(.vbg-report) :is(.vbg-header, .vbg-section, .vbg-footer, .vbg-grid) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -3365,20 +3248,9 @@
     > :where(h2, h3, h4, p, ul, ol, dl, blockquote, .vbg-reading) {
     grid-column: 1 / -1;
   }
-
-  :where(.vbg-report) .vbg-footer > .vbg-logo {
-    grid-column: 1;
-  }
-
   @supports selector(.vbg-footer:has(> :nth-child(2):last-child)) {
-    :where(.vbg-report)
-      .vbg-footer:has(> .vbg-logo:first-child):has(> :nth-child(2):last-child)
-      > :nth-child(2) {
-      grid-column: 2 / -1;
-    }
   }
 }
-
 @media (max-width: 800px) {
   :where(.vbg-report) .vbg-overflow-cue {
     display: flex;
@@ -3426,33 +3298,6 @@
     line-height: var(--vbg-leading-title);
   }
 
-  :where(.vbg-report) .vbg-masthead {
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-  }
-
-  .vbg-report .vbg-masthead > * {
-    grid-column: 1 / -1;
-    grid-row: auto;
-  }
-
-  /* Match the desktop :has() specificity so known regions truly stack. */
-  @supports selector(.vbg-masthead:has(> .vbg-identity)) {
-    :where(.vbg-report)
-      .vbg-masthead:has(> .vbg-identity):has(> .vbg-document-meta)
-      > .vbg-identity,
-    :where(.vbg-report)
-      .vbg-masthead:has(> .vbg-identity):has(> .vbg-document-meta)
-      > .vbg-document-meta {
-      grid-column: 1 / -1;
-      grid-row: auto;
-    }
-  }
-
-  :where(.vbg-report) .vbg-document-meta {
-    justify-content: flex-start;
-  }
-
   .vbg-report .vbg-split > * {
     grid-column: 1 / -1;
   }
@@ -3464,7 +3309,6 @@
   .vbg-report .vbg-next-step {
     grid-template-columns: minmax(0, 1fr);
   }
-
   @supports selector(.vbg-calculator:has(> .vbg-calculator-inputs)) {
     :where(.vbg-report)
       :where(.vbg-calculator, .vbg-calculator-layout):has(
@@ -4174,7 +4018,6 @@
     }
   }
 }
-
 @media (prefers-reduced-motion: reduce) {
   :where(.vbg-report *, .vbg-report *::before, .vbg-report *::after) {
     scroll-behavior: auto !important;
@@ -4183,13 +4026,11 @@
     transition-duration: 0.01ms !important;
   }
 }
-
 @media (min-width: 600px) and (max-width: 800px) {
   :where(.vbg-report) .vbg-stat-strip[data-count="4"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-
 @media (forced-colors: active) {
   :where(.vbg-report)
     :where(

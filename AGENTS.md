@@ -13,7 +13,7 @@
 
 - HeroUI is retired from routes: no HeroUI import remains (styles import removed with the old home). Do not reintroduce it.
 - Home UI is Effect UI on the Vercel brand foundation (`https://vercel.com/design.md`): the vendored `app/vercel-brand.css`, its `vbg-*` primitives, Geist, a monochrome document canvas, one 12/6/4 grid, the viewer's light or dark theme, and restraint. No Bootstrap, Tailwind, or Goeist. It lives in `app/effect-home/` (Model, Messages, update, view, Commands as `Command.Service`, fetch lifecycle in `fetch-machine.ts` via `@typeonce/effect-machine`); `app/client/entry.ts` mounts it with `BrowserHost.mount`.
-- Keep the foundation vendored byte-identical. Page-owned CSS lives in `app/page.css` and uses only `vbg-custom-*` selectors and public `--vbg-*` tokens; never restyle a `vbg-*` primitive.
+- Keep the foundation's used primitives and tokens unchanged. The unused document-mark classes (wordmark, logo, masthead, identity, document meta) are removed, so no Vercel mark asset is referenced. Page-owned CSS lives in `app/page.css` and uses only `vbg-custom-*` selectors and public `--vbg-*` tokens; never restyle a `vbg-*` primitive.
 - Keep the accessible document shell: the `vbg-skip-link` and a quiet `vbg-footer` with the product name. This is not a Vercel product, so do not use the Vercel wordmark or triangle anywhere.
 
 ## Effect

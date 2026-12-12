@@ -53,11 +53,11 @@ export const instagramErrorMessage = (error: InstagramError): string => {
     }
 
     case "InstagramLoginWall": {
-      return "Private post or requires login. Only public posts work.";
+      return "Private post or login required. Only public posts work.";
     }
 
     case "InstagramNoVideo": {
-      return "No video found. Only video/reel posts are downloadable, or IG changed its page.";
+      return "No video found. Only public video and reel posts are downloadable. Instagram may have changed its page.";
     }
 
     case "InstagramUnreachable": {

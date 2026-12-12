@@ -52,7 +52,7 @@ export const facebookErrorMessage = (error: FacebookError): string => {
     }
 
     case "FacebookNoVideo": {
-      return "No downloadable video found. Only public video/reel posts work, and Facebook limits anonymous access to some of them.";
+      return "No downloadable video found. Only public video and reel posts work. Facebook limits anonymous access to some posts.";
     }
 
     case "FacebookUnreachable": {

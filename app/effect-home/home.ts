@@ -73,7 +73,9 @@ const statusText = (model: HomeModel): string => {
   }
 
   if (model.fetch._tag === "Failed") {
-    return `Could not fetch — ${model.fetch.message}`;
+    return model.error === EMPTY_LINK
+      ? EMPTY_LINK
+      : `Could not fetch: ${model.fetch.message}`;
   }
 
   if (
@@ -105,7 +107,7 @@ const gifFilename = (asset: Asset): string =>
 const GIF_COPY_STEPS = [
   "Press and hold the GIF, then tap Copy. On a computer, right-click it and choose Copy image.",
   "Paste it into a chat.",
-  "Send it, then tap it in the chat to save it as a sticker.",
+  "Send it, then tap the GIF in the chat to save it as a sticker.",
 ] as const;
 
 const homeView = HomeDef.view((h, model) => {
@@ -146,7 +148,7 @@ const homeView = HomeDef.view((h, model) => {
 
       return h.p
         .class("vbg-custom-failure")
-        .children("The GIF could not be made. Try again.");
+        .children("Could not make the GIF. Try again.");
     }
 
     if (asset.platform === "youtube" && asset.thumbnail !== undefined) {
@@ -160,7 +162,7 @@ const homeView = HomeDef.view((h, model) => {
       return h.p
         .class("vbg-meta")
         .children(
-          "This post serves a streaming playlist, which the player cannot preview. Download it to get the file."
+          "This post is a streaming playlist, so the preview cannot play it. Download it to get the file."
         );
     }
 

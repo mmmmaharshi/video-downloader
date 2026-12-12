@@ -182,7 +182,7 @@ describe("resolve", () => {
     );
 
     await expect(resolve(REEL, { fetch: walled })).rejects.toThrow(
-      "Private post or requires login"
+      "Private post or login required"
     );
   });
 

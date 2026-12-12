@@ -36,7 +36,7 @@ const gifFile: Asset = {
 const COPY_STEPS = [
   "Press and hold the GIF, then tap Copy. On a computer, right-click it and choose Copy image.",
   "Paste it into a chat.",
-  "Send it, then tap it in the chat to save it as a sticker.",
+  "Send it, then tap the GIF in the chat to save it as a sticker.",
 ] as const;
 
 const stubResolve = (assets: readonly Asset[]): void => {

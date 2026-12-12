@@ -44,7 +44,7 @@ export const tiktokErrorMessage = (error: TikTokError): string => {
     }
 
     case "TikTokNoVideo": {
-      return "No video found. Only public videos are downloadable, and TikTok limits anonymous access.";
+      return "No video found. Only public videos are downloadable. TikTok limits anonymous access.";
     }
 
     case "TikTokUnreachable": {

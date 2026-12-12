@@ -3,5 +3,7 @@
 // tag without a case fails to compile instead of silently returning undefined.
 
 export const unhandledError = (platform: string, error: never): never => {
-  throw new Error(`Unhandled ${platform}Error: ${JSON.stringify(error)}`);
+  console.error(`Unhandled ${platform} error`, error);
+
+  throw new Error("Could not read this link. Try again.");
 };

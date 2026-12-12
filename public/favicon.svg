@@ -10,8 +10,8 @@
   </g>
   <style>
     @media (prefers-color-scheme: dark) {
-      .bg { fill: #0A0A0A; }
-      .border { stroke: rgba(255,255,255,0.11); }
+      .bg { fill: #000000; }
+      .border { stroke: rgba(255,255,255,0.10); }
       .icon { stroke: #FFFFFF; }
     }
   </style>

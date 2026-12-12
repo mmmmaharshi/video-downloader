@@ -21,7 +21,7 @@ Capped app path (preset ladder, 500 KB): 18,352 ms before; 3,381 / 3,344 / 3,358
 
 - Capture the clip once: play at 2× and read presented frames through `requestVideoFrameCallback`. Fall back to seeking when playback is blocked or the capture times out.
 - Quantize one 256-colour palette per preset from eight spread sample frames; `applyPalette` runs per frame.
-- Keep the presets, the 500 KB cut, and the size × frames score.
+- Keep the presets. The cut policy is superseded by ADR-0015.
 
 ## Consequences
 

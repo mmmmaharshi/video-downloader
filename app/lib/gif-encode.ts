@@ -11,18 +11,18 @@ const MAX_SECONDS = 4;
 const MAX_KILOBYTES = 500;
 const MAX_BYTES = MAX_KILOBYTES * 1000;
 const COLORS = 256;
-const TRAILER = 0x3b;
 const TIMEOUT_MS = 10_000;
 
-// Higher resolution first. A clip that fits whole wins; otherwise the cut
-// attempt with the most pixels times frames wins, so quality falls before the
-// animation gets short.
+// Higher resolution first. The whole clip is encoded at each preset until one
+// fits the budget; frames are never dropped. The last preset is the fallback.
 const PRESETS = [
   { fps: 15, size: 512 },
   { fps: 12, size: 384 },
   { fps: 12, size: 320 },
   { fps: 10, size: 240 },
   { fps: 8, size: 160 },
+  { fps: 6, size: 128 },
+  { fps: 4, size: 96 },
 ] as const;
 
 const timeout = (message: string): Promise<never> =>
@@ -269,40 +269,11 @@ const sharedPalette = (frames: ImageData[], size: number) => {
   );
 };
 
-// A GIF frame block is self-contained, so the prefix up to a whole frame plus
-// the trailer is a valid shorter GIF. Pick the largest prefix under the cap.
-export const cutToBudget = (
-  bytes: Uint8Array<ArrayBuffer>,
-  ends: readonly number[],
-  budget: number
-): { bytes: Uint8Array<ArrayBuffer>; frames: number } | null => {
-  let fit: number | undefined;
-  let frames = 0;
-
-  for (const end of ends) {
-    if (end + 1 <= budget) {
-      fit = end;
-      frames += 1;
-    }
-  }
-
-  if (fit === undefined) {
-    return null;
-  }
-
-  const cut = new Uint8Array(fit + 1);
-
-  cut.set(bytes.subarray(0, fit));
-  cut[fit] = TRAILER;
-
-  return { bytes: cut, frames };
-};
-
 const encodePreset = (
   captured: ImageData[],
   preset: (typeof PRESETS)[number],
   frameCount: number
-): { bytes: Uint8Array<ArrayBuffer>; frames: number } | null => {
+): Uint8Array<ArrayBuffer> => {
   const step = CAPTURE_FPS / preset.fps;
 
   const picked = Array.from(
@@ -314,7 +285,6 @@ const encodePreset = (
   const frames = scaleFrames(picked, preset.size);
   const palette = sharedPalette(frames, preset.size);
   const gif = GIFEncoder();
-  const ends: number[] = [];
 
   for (const frame of frames) {
     const index = applyPalette(frame.data, palette);
@@ -323,19 +293,11 @@ const encodePreset = (
       delay: 1000 / preset.fps,
       palette,
     });
-
-    const end = gif.bytes().length;
-
-    ends.push(end);
-
-    if (end + 1 > MAX_BYTES) {
-      break;
-    }
   }
 
   gif.finish();
 
-  return cutToBudget(gif.bytes(), ends, MAX_BYTES);
+  return gif.bytes();
 };
 
 export const videoToGif = async (src: string): Promise<Blob> => {
@@ -359,31 +321,23 @@ export const videoToGif = async (src: string): Promise<Blob> => {
     Math.max(1, Math.round(duration * CAPTURE_FPS))
   );
 
-  let best: { bytes: Uint8Array<ArrayBuffer>; score: number } | null = null;
+  let smallest: Uint8Array<ArrayBuffer> | null = null;
 
   for (const preset of PRESETS) {
     const frameCount = Math.max(1, Math.round(duration * preset.fps));
-    const ceiling = preset.size * frameCount;
+    const bytes = encodePreset(captured, preset, frameCount);
 
-    // A smaller preset cannot beat a better score even with every frame.
-    if (best !== null && ceiling <= best.score) {
-      break;
+    if (bytes.length <= MAX_BYTES) {
+      return new Blob([bytes], { type: "image/gif" });
     }
 
-    const candidate = encodePreset(captured, preset, frameCount);
-
-    if (candidate !== null) {
-      const score = preset.size * candidate.frames;
-
-      if (best === null || score > best.score) {
-        best = { bytes: candidate.bytes, score };
-      }
-    }
+    smallest = bytes;
   }
 
-  if (best === null) {
-    throw new Error(`Could not fit a GIF under ${MAX_KILOBYTES} KB.`);
+  if (smallest === null) {
+    throw new Error("Could not encode the GIF.");
   }
 
-  return new Blob([best.bytes], { type: "image/gif" });
+  // No preset fits the budget at full length. The full clip still wins.
+  return new Blob([smallest], { type: "image/gif" });
 };

@@ -1,117 +1,90 @@
-<!--
-  Source for public/og.png (1200x630): screenshot this file with a headless
-  Chromium at that viewport. The PNG is what ships, so re-render and commit it
-  after any edit here. Lives outside public/ so this source page is not published.
+<!-- Open Graph card, 1200x630. Render with headless Chromium:
+  (cd design && python3 -m http.server 8082) &
+  microsoft-edge --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
+    --window-size=1200,630 --virtual-time-budget=8000 \
+    --screenshot=../public/og.png http://localhost:8082/og-card.html
 -->
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
+    <meta charset="utf-8" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap"
+      rel="stylesheet"
+      referrerpolicy="no-referrer"
+    />
     <style>
-      @font-face {
-        font-family: "Geist Pixel";
-        src: url("../public/fonts/geist-pixel.woff2") format("woff2");
-        font-weight: 400 700;
-        font-style: normal;
-        font-display: block;
-      }
       * {
-        margin: 0;
-        padding: 0;
         box-sizing: border-box;
       }
       html,
       body {
+        margin: 0;
+        background: #000;
+      }
+      .og {
         width: 1200px;
         height: 630px;
-        overflow: hidden;
-        background: #0a0a0a;
-      }
-      body {
-        font-family: "Geist Pixel", system-ui, sans-serif;
+        padding: 64px 64px 56px;
+        background: #000;
         color: #fff;
-        padding: 80px;
+        font-family:
+          "Geist",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        position: relative;
+        overflow: hidden;
       }
-      .watermark {
-        position: absolute;
-        right: -80px;
-        top: 50%;
-        transform: translateY(-50%);
+      .headline {
+        margin: 0;
+        max-width: 760px;
+        font-size: 88px;
+        line-height: 1.02;
+        letter-spacing: -0.06em;
+        font-weight: 600;
       }
-      .brand {
-        display: flex;
-        align-items: center;
-        gap: 16px;
-        font-size: 30px;
+      .support {
+        margin: 0 0 26px;
+        font-size: 32px;
+        line-height: 1.3;
         letter-spacing: -0.01em;
-      }
-      h1 {
-        font-size: 72px;
-        font-weight: 500;
-        line-height: 1.08;
-        letter-spacing: -0.02em;
-      }
-      p {
-        margin-top: 24px;
-        font-size: 27px;
-        line-height: 1.4;
         color: rgb(255 255 255 / 56%);
       }
-      .url {
-        font-size: 22px;
-        color: rgb(255 255 255 / 46%);
+      .bottom {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        font-size: 24px;
+        line-height: 1.2;
+        color: rgb(255 255 255 / 56%);
+      }
+      .bottom b {
+        color: #fff;
+        font-weight: 500;
       }
     </style>
   </head>
   <body>
-    <svg
-      class="watermark"
-      width="440"
-      height="440"
-      viewBox="0 0 32 32"
-      fill="none"
-      stroke="rgb(255 255 255 / 4%)"
-      stroke-width="1.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
+    <div
+      class="og"
+      tabindex="0"
+      role="img"
+      aria-label="Video downloader: save any public video"
     >
-      <path d="M16 9 L16 20" />
-      <path d="M12 16 L16 20 L20 16" />
-      <path d="M11 24 L21 24" />
-    </svg>
-
-    <div class="brand">
-      <svg
-        width="30"
-        height="30"
-        viewBox="0 0 32 32"
-        fill="none"
-        stroke="white"
-        stroke-width="1.5"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M16 9 L16 20" />
-        <path d="M12 16 L16 20 L20 16" />
-        <path d="M11 24 L21 24" />
-      </svg>
-      Video Downloader
+      <p class="headline">Save any<br />public video.</p>
+      <div>
+        <p class="support">Paste a link. Get the file.</p>
+        <div class="bottom">
+          <span><b>Video downloader</b></span
+          ><span>download.maharshi.work</span>
+        </div>
+      </div>
     </div>
-
-    <div>
-      <h1>Save videos from<br />any public link</h1>
-      <p>
-        Paste a link from Instagram, X, YouTube, TikTok<br />and more — get the
-        file in one click.
-      </p>
-    </div>
-
-    <div class="url">download.maharshi.work</div>
   </body>
 </html>

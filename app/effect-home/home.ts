@@ -84,16 +84,18 @@ const statusText = (model: HomeModel): string => {
     return "Making GIF…";
   }
 
-  return "Paste a public video link. Fetch it, then download the file.";
+  return "";
 };
 
-const MEDIA_CLASS = "img-fluid rounded d-block mx-auto";
+const BUTTON_CLASS = "vbg-button";
 
-const DOWNLOAD_CLASS = "btn btn-light flex-fill";
+const VARIANT = "data-variant";
 
-const SECONDARY_CLASS = "btn btn-outline-secondary flex-fill";
+const TERTIARY = "tertiary";
 
-const MUTED_CLASS = "text-body-secondary";
+const PRIMARY = "primary";
+
+const MEDIA_CLASS = "vbg-custom-media";
 
 const gifFilename = (asset: Asset): string =>
   `${asset.platform}-${asset.shortcode}.gif`;
@@ -107,20 +109,15 @@ const GIF_COPY_STEPS = [
 ] as const;
 
 const homeView = HomeDef.view((h, model) => {
-  const loading = model.fetch._tag === "Loading";
-
-  const converting = Object.values(model.conversions).some(
-    (conversion) => conversion._tag === "Converting"
-  );
-
-  const busy = loading || converting;
-
-  const lockClass = (base: string): string =>
-    busy ? `${base} disabled` : base;
+  const busy =
+    model.fetch._tag === "Loading" ||
+    Object.values(model.conversions).some(
+      (conversion) => conversion._tag === "Converting"
+    );
 
   const gifCopyHint = () =>
     h.ol
-      .class("small text-body-secondary mt-2 mb-0 ps-3")
+      .class("vbg-custom-steps")
       .children(GIF_COPY_STEPS.map((step) => h.li.children(step)));
 
   const previewView = (asset: Asset) => {
@@ -148,11 +145,10 @@ const homeView = HomeDef.view((h, model) => {
       }
 
       return h.p
-        .class(`${MUTED_CLASS} mb-0`)
+        .class("vbg-custom-failure")
         .children("The GIF could not be made. Try again.");
     }
 
-    // YouTube mp4s are huge and gated: the thumbnail previews, the file downloads.
     if (asset.platform === "youtube" && asset.thumbnail !== undefined) {
       return h.img
         .attr("src", asset.thumbnail)
@@ -160,11 +156,9 @@ const homeView = HomeDef.view((h, model) => {
         .class(MEDIA_CLASS);
     }
 
-    // The same container rule the download uses, so the preview cannot claim a
-    // playlist is playable when the proxy names it a manifest.
     if (isManifestContainer(containerOf(asset.videoUrl))) {
       return h.p
-        .class(`${MUTED_CLASS} mb-0`)
+        .class("vbg-meta")
         .children(
           "This post serves a streaming playlist, which the player cannot preview. Download it to get the file."
         );
@@ -183,7 +177,7 @@ const homeView = HomeDef.view((h, model) => {
   const downloadControl = (asset: Asset) => {
     const link = h.a
       .attr("href", asset.downloadHref)
-      .class(lockClass(DOWNLOAD_CLASS))
+      .class(BUTTON_CLASS)
       .children("Download video");
 
     return busy
@@ -201,7 +195,8 @@ const homeView = HomeDef.view((h, model) => {
     const link = h.a
       .attr("href", conversion.url)
       .attr("download", gifFilename(asset))
-      .class(lockClass(SECONDARY_CLASS))
+      .class(BUTTON_CLASS)
+      .attr(VARIANT, TERTIARY)
       .children("Download GIF");
 
     return busy
@@ -224,7 +219,8 @@ const homeView = HomeDef.view((h, model) => {
       return h.button
         .attr("type", "button")
         .disabled(true)
-        .class(SECONDARY_CLASS)
+        .class(BUTTON_CLASS)
+        .attr(VARIANT, TERTIARY)
         .children("Making GIF…");
     }
 
@@ -232,7 +228,8 @@ const homeView = HomeDef.view((h, model) => {
       .attr("type", "button")
       .disabled(busy)
       .on("click", HomeMessage.ClickedConvertGif({ videoUrl: asset.videoUrl }))
-      .class(SECONDARY_CLASS)
+      .class(BUTTON_CLASS)
+      .attr(VARIANT, TERTIARY)
       .children("Make GIF");
   };
 
@@ -252,86 +249,91 @@ const homeView = HomeDef.view((h, model) => {
       .filter((part) => part !== undefined)
       .join(" · ");
 
-    return h.li.children(
-      h.div
-        .class("card h-100")
-        .children(
-          h.div
-            .class("card-header")
-            .children(
-              h.h2.class("h5 fw-medium mb-1").children(heading),
-              h.p.class(`small ${MUTED_CLASS} mb-0`).children(detail)
-            ),
-          h.div.class("card-body").children(previewView(asset)),
-          h.div
-            .class("card-footer")
-            .children(
-              h.div
-                .class("d-flex gap-2")
-                .children(
-                  downloadControl(asset),
-                  gifDownloadControl(asset),
-                  convertControl(asset)
-                )
-            )
-        )
-    );
+    return h.li
+      .class("vbg-custom-result")
+      .children(
+        h.div
+          .class("vbg-custom-result-head")
+          .children(
+            h.h2.class("vbg-heading-20").children(heading),
+            h.p.class("vbg-meta").children(detail)
+          ),
+        previewView(asset),
+        h.div
+          .class("vbg-actions")
+          .children(
+            downloadControl(asset),
+            gifDownloadControl(asset),
+            convertControl(asset)
+          )
+      );
   };
 
-  return h.div.class("min-vh-100").children(
-    h.main.class("container px-4 py-5").children(
-      h.div.class("row justify-content-center").children(
-        h.div.class("col-12 col-lg-8").children(
-          h.h1.class("mb-4").children("Video downloader"),
-          h.form
-            .on("submit", HomeMessage.SubmittedForm())
-            .class("row g-2")
-            .children(
-              h.div.class("col-12").children(
-                h.input
-                  .attr("type", "text")
-                  .attr("name", "url")
-                  .attr("autocapitalize", "none")
-                  .attr("autocomplete", "off")
-                  .attr("placeholder", "Paste any video link")
-                  .attr("spellcheck", "false")
-                  .attr("aria-label", "Video link")
-                  .value(model.url)
-                  .on("input", ({ value }) => HomeMessage.ChangedUrl({ value }))
-                  .disabled(busy)
-                  .class("form-control")
-              ),
-              h.div
-                .class("col-12")
-                .children(
-                  h.button
-                    .attr("type", "submit")
+  return h.div.class("vbg-shell").children(
+    h.header
+      .class("vbg-header")
+      .children(
+        h.h1.class("vbg-title").children("Video downloader"),
+        h.p
+          .class("vbg-lede")
+          .children(
+            "Paste a public video link. Fetch it, then download the file."
+          )
+      ),
+    h.main.class("vbg-custom-main").children(
+      h.section.class("vbg-section").children(
+        h.form
+          .on("submit", HomeMessage.SubmittedForm())
+          .class("vbg-custom-tool")
+          .children(
+            h.div.class("vbg-custom-form-row").children(
+              h.div.class("vbg-custom-field").children(
+                h.div.class("vbg-field").children(
+                  h.label
+                    .class("vbg-label")
+                    .attr("for", "url")
+                    .children("Video link"),
+                  h.input
+                    .attr("id", "url")
+                    .attr("type", "text")
+                    .attr("name", "url")
+                    .attr("autocapitalize", "none")
+                    .attr("autocomplete", "off")
+                    .attr("placeholder", "Paste any video link")
+                    .attr("spellcheck", "false")
+                    .value(model.url)
+                    .on("input", ({ value }) =>
+                      HomeMessage.ChangedUrl({ value })
+                    )
                     .disabled(busy)
-                    .class("btn btn-primary w-100")
-                    .children("Fetch")
                 )
+              ),
+              h.button
+                .attr("type", "submit")
+                .disabled(busy)
+                .class(BUTTON_CLASS)
+                .attr(VARIANT, PRIMARY)
+                .children("Fetch")
             ),
-          h.p
-            .attr("role", "status")
-            .class(
-              model.fetch._tag === "Failed"
-                ? "text-danger-emphasis mt-3 mb-4"
-                : `${MUTED_CLASS} mt-3 mb-4`
-            )
-            .children(statusText(model)),
-          model.fetch._tag === "Ready" &&
+            h.p
+              .attr("role", "status")
+              .class(model.fetch._tag === "Failed" ? "vbg-error" : "vbg-meta")
+              .children(statusText(model))
+          )
+      ),
+      model.fetch._tag === "Ready" &&
+        model.assets.length > 0 &&
+        h.section
+          .class("vbg-section")
+          .children(
             h.ul
-              .class("list-unstyled d-flex flex-column gap-4 mb-0")
+              .class("vbg-custom-results")
               .children(
                 model.assets.map((asset, index) => assetView(asset, index))
-              ),
-          model.notice !== "" &&
-            h.div
-              .attr("role", "alert")
-              .class("alert alert-warning mt-4 mb-0")
-              .children(model.notice)
-        )
-      )
+              )
+          ),
+      model.notice !== "" &&
+        h.p.attr("role", "alert").class("vbg-error").children(model.notice)
     )
   );
 });

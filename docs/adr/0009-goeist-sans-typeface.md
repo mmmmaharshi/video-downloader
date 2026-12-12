@@ -1,6 +1,6 @@
 # ADR-0009: Goeist Sans is the interface typeface
 
-Status: accepted
+Status: superseded by ADR-0014.
 
 ## Context
 

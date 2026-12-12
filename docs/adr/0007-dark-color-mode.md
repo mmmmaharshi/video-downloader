@@ -1,6 +1,6 @@
 # ADR-0007: Dark color mode with the stock Bootstrap palette
 
-Status: superseded by ADR-0008 (Scandinavian tokens).
+Status: superseded by ADR-0014.
 
 ## Context
 

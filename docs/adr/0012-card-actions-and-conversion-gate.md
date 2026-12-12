@@ -1,6 +1,6 @@
 # ADR-0012: Card actions and the GIF conversion gate
 
-Status: accepted
+Status: superseded by ADR-0014.
 
 ## Context
 

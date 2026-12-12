@@ -1,0 +1,63 @@
+/* Downloader layout on the Vercel foundation. Only vbg-custom-* selectors. */
+.vbg-custom-main {
+  display: grid;
+  gap: var(--vbg-flow-section);
+}
+
+.vbg-custom-tool {
+  display: grid;
+  gap: var(--vbg-space-4);
+}
+
+.vbg-custom-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vbg-space-3);
+  align-items: end;
+}
+
+.vbg-custom-field {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.vbg-custom-results {
+  display: grid;
+  gap: var(--vbg-flow-section);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vbg-custom-result {
+  display: grid;
+  gap: var(--vbg-flow-copy);
+  padding-block-start: var(--vbg-space-6);
+  border-block-start: 1px solid var(--vbg-border-subtle);
+}
+
+.vbg-custom-result-head {
+  display: grid;
+  gap: var(--vbg-space-1);
+}
+
+.vbg-custom-media {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.vbg-custom-steps {
+  display: grid;
+  gap: var(--vbg-space-1);
+  margin: 0;
+  padding-inline-start: var(--vbg-space-5);
+  color: var(--vbg-text-secondary);
+  font-size: var(--vbg-type-compact);
+  line-height: var(--vbg-leading-compact);
+}
+
+.vbg-custom-failure {
+  margin: 0;
+  color: var(--vbg-text-secondary);
+}

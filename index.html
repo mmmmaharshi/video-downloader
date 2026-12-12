@@ -1,8 +1,15 @@
 <!doctype html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..600&display=swap"
+      rel="stylesheet"
+      referrerpolicy="no-referrer"
+    />
     <!-- X's CDN answers 403 to any request carrying a Referer, so cross-origin media must go without one -->
     <meta name="referrer" content="same-origin" />
     <meta
@@ -35,7 +42,7 @@
     <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2" />
     <title>Video Downloader — Save Online Videos</title>
   </head>
-  <body>
+  <body class="vbg-report">
     <div id="root"></div>
     <script type="module" src="/app/client/entry.ts"></script>
   </body>

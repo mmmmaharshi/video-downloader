@@ -92,15 +92,15 @@ describe("client boundary", () => {
 });
 
 describe("styling surface", () => {
-  // Every visual rule is a Bootstrap class or a variable in app.css, so a new
-  // stylesheet means a decision someone should make on purpose.
-  test("app.css is the only stylesheet under app/", async () => {
+  // The Vercel foundation is vendored whole; page-owned CSS must live in the
+  // one page stylesheet, so a new file means a decision someone should make.
+  test("only the foundation and page stylesheets exist under app/", async () => {
     const entries = await readdir(APP_DIR, { recursive: true });
 
     const sheets = entries
       .map((entry) => entry.replaceAll("\\", "/"))
       .filter((entry) => entry.endsWith(".css"));
 
-    expect(sheets).toEqual(["app.css"]);
+    expect(sheets).toEqual(["page.css", "vercel-brand.css"]);
   });
 });

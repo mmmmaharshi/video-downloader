@@ -3,7 +3,8 @@
 import { BrowserHost } from "@effect/ui/html";
 import { Effect, Layer } from "effect";
 
-import "../app.css";
+import "../vercel-brand.css";
+import "../page.css";
 
 import { Home } from "../effect-home/home";
 

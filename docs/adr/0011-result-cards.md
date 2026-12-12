@@ -1,6 +1,6 @@
 # ADR-0011: Result cards
 
-Status: accepted
+Status: superseded by ADR-0014.
 
 ## Context
 

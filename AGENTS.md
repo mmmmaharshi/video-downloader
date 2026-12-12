@@ -12,9 +12,9 @@
 ## Styling
 
 - HeroUI is retired from routes: no HeroUI import remains (styles import removed with the old home). Do not reintroduce it.
-- Home UI is Effect UI on Bootstrap 5.3 with the `$scandinavian-design` system: near-black neutral canvas, alpha-white ink, one accent on the primary action, restraint, no decorative color. Keep the stock Bootstrap components. One primary action per view. It lives in `app/effect-home/` (Model, Messages, update, view, Commands as `Command.Service`, fetch lifecycle in `fetch-machine.ts` via `@typeonce/effect-machine`); `app/client/entry.ts` mounts it with `BrowserHost.mount`.
-- Keep Bootstrap's dark color mode (`<html lang="en" data-bs-theme="dark">`), the Goeist Sans typeface (`goeist/sans.css`, `--bs-body-font-family`), and the neutral tokens in `app/app.css`.
-- Layout with Bootstrap component and utility classes only. Custom CSS is limited to the Bootstrap and Goeist imports, the Scandinavian color tokens, and two component variables in `app.css`: the card surface and the button weight. Do not add tinted neutrals, gradients, shadows, or a second accent.
+- Home UI is Effect UI on the Vercel brand foundation (`https://vercel.com/design.md`): the vendored `app/vercel-brand.css`, its `vbg-*` primitives, Geist, a monochrome document canvas, one 12/6/4 grid, the viewer's light or dark theme, and restraint. No Bootstrap, Tailwind, or Goeist. It lives in `app/effect-home/` (Model, Messages, update, view, Commands as `Command.Service`, fetch lifecycle in `fetch-machine.ts` via `@typeonce/effect-machine`); `app/client/entry.ts` mounts it with `BrowserHost.mount`.
+- Keep the foundation vendored byte-identical. Page-owned CSS lives in `app/page.css` and uses only `vbg-custom-*` selectors and public `--vbg-*` tokens; never restyle a `vbg-*` primitive.
+- This is a third-party product: use the product name, not the Vercel wordmark or triangle. Do not add the Vercel mark.
 
 ## Effect
 

@@ -1,6 +1,6 @@
 # ADR-0005: Bootstrap 5.3 replaces Tailwind for the home UI
 
-Status: superseded by ADR-0008 (tokens) and ADR-0009 (typeface).
+Status: superseded by ADR-0014.
 
 ## Context
 

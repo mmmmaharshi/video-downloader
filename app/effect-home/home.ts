@@ -277,19 +277,6 @@ const homeView = HomeDef.view((h, model) => {
     h.header
       .class("vbg-header")
       .children(
-        h.div
-          .class("vbg-masthead")
-          .children(
-            h.span
-              .class("vbg-identity")
-              .children(
-                h.span
-                  .class("vbg-wordmark")
-                  .attr("role", "img")
-                  .attr("aria-label", "Vercel")
-              ),
-            h.div.class("vbg-document-meta").children("download.maharshi.work")
-          ),
         h.h1.class("vbg-title").children("Video downloader"),
         h.p
           .class("vbg-lede")
@@ -355,15 +342,7 @@ const homeView = HomeDef.view((h, model) => {
         model.notice !== "" &&
           h.p.attr("role", "alert").class("vbg-error").children(model.notice)
       ),
-    h.footer
-      .class("vbg-footer")
-      .children(
-        h.span
-          .class("vbg-logo")
-          .attr("role", "img")
-          .attr("aria-label", "Vercel"),
-        h.span.children("Video downloader")
-      )
+    h.footer.class("vbg-footer").children(h.span.children("Video downloader"))
   );
 });
 

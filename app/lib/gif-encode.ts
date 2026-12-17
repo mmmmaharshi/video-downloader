@@ -7,7 +7,9 @@ import { GIFEncoder, applyPalette, quantize } from "gifenc";
 
 const CAPTURE_SIZE = 512;
 const CAPTURE_FPS = 15;
-const MAX_SECONDS = 4;
+
+// WhatsApp animated stickers cap at 10 seconds and 500 KB.
+const MAX_SECONDS = 10;
 const MAX_KILOBYTES = 500;
 const MAX_BYTES = MAX_KILOBYTES * 1000;
 const COLORS = 256;
@@ -23,6 +25,8 @@ const PRESETS = [
   { fps: 8, size: 160 },
   { fps: 6, size: 128 },
   { fps: 4, size: 96 },
+  { fps: 3, size: 80 },
+  { fps: 2, size: 64 },
 ] as const;
 
 const timeout = (message: string): Promise<never> =>
@@ -330,7 +334,7 @@ export const videoToGif = async (src: string): Promise<Blob> => {
     }
   }
 
-  // The smallest preset holds any 4 s clip well under the cap. If a browser
+  // The smallest preset holds any 10 s clip well under the cap. If a browser
   // breaks that, fail rather than return a GIF WhatsApp cannot take.
   throw new Error(`Could not fit a GIF under ${MAX_KILOBYTES} KB.`);
 };

@@ -2,14 +2,20 @@
 declare module "gifenc" {
   export type GifPalette = readonly (readonly number[])[];
 
+  export interface GifEncoderOptions {
+    readonly auto?: boolean;
+  }
+
   export interface GifFrameOptions {
     readonly delay?: number;
+    readonly first?: boolean;
     readonly palette?: GifPalette;
   }
 
   export interface GifEncoder {
     readonly bytes: () => Uint8Array<ArrayBuffer>;
     readonly finish: () => void;
+    readonly writeHeader: () => void;
     readonly writeFrame: (
       index: Uint8Array,
       width: number,
@@ -18,11 +24,7 @@ declare module "gifenc" {
     ) => void;
   }
 
-  export const GIFEncoder: () => GifEncoder;
-  export const applyPalette: (
-    rgba: Uint8ClampedArray,
-    palette: GifPalette
-  ) => Uint8Array;
+  export const GIFEncoder: (options?: GifEncoderOptions) => GifEncoder;
   export const quantize: (
     rgba: Uint8ClampedArray,
     maxColors: number
